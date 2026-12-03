@@ -19,11 +19,10 @@ export default function HomePage() {
   }, [hydrated, currentUser, router]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background">
-      <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center animate-pulse">
-        <QrCode className="size-6" />
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center animate-pulse">
+        <QrCode className="size-5" />
       </div>
-      <p className="text-sm text-muted-foreground">Cargando MenuQR Studio...</p>
     </div>
   );
 }

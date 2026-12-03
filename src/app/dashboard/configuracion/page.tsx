@@ -2,26 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  Clock,
-  ExternalLink,
-  MapPin,
-  Palette,
-  Phone,
-  Save,
-  Store,
-} from "lucide-react";
+import { Clock, MapPin, Phone, Save, Store } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/components/providers/app-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -34,7 +19,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { BRAND_COLOR_PRESETS, CURRENCY_OPTIONS, type Restaurant } from "@/lib/types";
+import {
+  BRAND_COLOR_PRESETS,
+  CURRENCY_OPTIONS,
+  type Restaurant,
+} from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
 const COVER_PRESETS = [
@@ -43,15 +32,15 @@ const COVER_PRESETS = [
     url: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=80",
   },
   {
-    label: "Cafetería",
+    label: "Café",
     url: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80",
   },
   {
-    label: "Restaurante",
+    label: "Salón",
     url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80",
   },
   {
-    label: "Pizza & Pasta",
+    label: "Bistró",
     url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80",
   },
 ];
@@ -61,13 +50,10 @@ export default function RestaurantSettingsPage() {
 
   if (!activeRestaurant) {
     return (
-      <div className="py-12 text-center space-y-3">
-        <Store className="size-10 mx-auto text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">
-          Selecciona o crea un restaurante para configurar sus datos.
-        </p>
-        <Button asChild>
-          <Link href="/dashboard/restaurantes">Ir a Mis Restaurantes</Link>
+      <div className="py-16 text-center space-y-3">
+        <Store className="size-8 mx-auto text-muted-foreground" />
+        <Button size="sm" asChild>
+          <Link href="/dashboard/restaurantes">Ir a Restaurantes</Link>
         </Button>
       </div>
     );
@@ -125,56 +111,32 @@ function RestaurantSettingsForm({
     });
 
     if (!res.ok) {
-      toast.error(res.error ?? "No se pudieron guardar los cambios");
+      toast.error(res.error ?? "No se pudo guardar");
       return;
     }
-    toast.success("Configuración del restaurante actualizada");
+    toast.success("Guardado");
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Configuración de Restaurante
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Personaliza la información pública, identidad visual y estado de{" "}
-            <span className="font-medium text-foreground">
-              {activeRestaurant.name}
-            </span>
-            .
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" asChild>
-            <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
-              Ver menú público <ExternalLink className="size-4" />
-            </Link>
-          </Button>
-          <Button type="submit">
-            <Save className="size-4" />
-            Guardar cambios
-          </Button>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold tracking-tight">Configuración</h2>
+        <Button type="submit" size="sm">
+          <Save className="size-3.5" />
+          Guardar
+        </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Columna izquierda: Formularios */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Información general */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Información general</CardTitle>
-              <CardDescription>
-                Estos datos se muestran en el encabezado del menú digital y en la tarjeta
-                QR.
-              </CardDescription>
+        <div className="lg:col-span-8 space-y-5">
+          <Card className="py-5 gap-4">
+            <CardHeader className="pb-0">
+              <CardTitle className="text-sm font-semibold">General</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="cfg-name">Nombre comercial *</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-name">Nombre</Label>
                   <Input
                     id="cfg-name"
                     value={name}
@@ -182,19 +144,18 @@ function RestaurantSettingsForm({
                     required
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cfg-cuisine">Tipo de cocina</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-cuisine">Cocina</Label>
                   <Input
                     id="cfg-cuisine"
-                    placeholder="Ej. Parrilla, Sushi, Café"
                     value={cuisineType}
                     onChange={(e) => setCuisineType(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="cfg-slug">Enlace público del menú (slug)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="cfg-slug">Enlace</Label>
                 <div className="flex items-center">
                   <span className="h-9 px-3 inline-flex items-center rounded-l-md border border-r-0 bg-muted text-xs text-muted-foreground font-mono">
                     /menu/
@@ -207,17 +168,13 @@ function RestaurantSettingsForm({
                     required
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Si modificas el slug, recuerda volver a descargar el código QR
-                  actualizado.
-                </p>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="cfg-desc">Descripción</Label>
                 <Textarea
                   id="cfg-desc"
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -225,14 +182,10 @@ function RestaurantSettingsForm({
 
               <Separator />
 
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="cfg-active">Menú público activo</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Si lo pausas, quienes escaneen el QR verán un aviso de menú
-                    temporalmente no disponible.
-                  </p>
-                </div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="cfg-active" className="cursor-pointer">
+                  Menú público activo
+                </Label>
                 <Switch
                   id="cfg-active"
                   checked={isActive}
@@ -242,21 +195,14 @@ function RestaurantSettingsForm({
             </CardContent>
           </Card>
 
-          {/* Identidad visual y moneda */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Palette className="size-4 text-primary" />
-                Identidad visual y moneda
-              </CardTitle>
-              <CardDescription>
-                Define los colores, imágenes y formato de precios de tu carta.
-              </CardDescription>
+          <Card className="py-5 gap-4">
+            <CardHeader className="pb-0">
+              <CardTitle className="text-sm font-semibold">Apariencia</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Moneda del menú</Label>
+                <div className="space-y-1.5">
+                  <Label>Moneda</Label>
                   <Select value={currencyCode} onValueChange={setCurrencyCode}>
                     <SelectTrigger>
                       <SelectValue />
@@ -271,8 +217,8 @@ function RestaurantSettingsForm({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="cfg-color-hex">Color principal</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-color-hex">Color</Label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -284,7 +230,7 @@ function RestaurantSettingsForm({
                       id="cfg-color-hex"
                       value={primaryColor}
                       onChange={(e) => setPrimaryColor(e.target.value)}
-                      className="font-mono"
+                      className="font-mono text-xs"
                     />
                   </div>
                 </div>
@@ -296,23 +242,19 @@ function RestaurantSettingsForm({
                     key={preset.hex}
                     type="button"
                     onClick={() => setPrimaryColor(preset.hex)}
-                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-all cursor-pointer ${
+                    className={`size-6 rounded-full border-2 transition-transform cursor-pointer ${
                       primaryColor.toLowerCase() === preset.hex.toLowerCase()
-                        ? "border-foreground bg-accent font-medium"
-                        : "border-border hover:bg-muted"
+                        ? "scale-110 border-foreground"
+                        : "border-transparent"
                     }`}
-                  >
-                    <span
-                      className="size-3 rounded-full"
-                      style={{ backgroundColor: preset.hex }}
-                    />
-                    {preset.name}
-                  </button>
+                    style={{ backgroundColor: preset.hex }}
+                    title={preset.name}
+                  />
                 ))}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="cfg-cover">URL de imagen de portada</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="cfg-cover">Portada (URL)</Label>
                 <Input
                   id="cfg-cover"
                   type="url"
@@ -320,16 +262,13 @@ function RestaurantSettingsForm({
                   value={coverUrl}
                   onChange={(e) => setCoverUrl(e.target.value)}
                 />
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-xs text-muted-foreground mr-1">
-                    Portadas de prueba:
-                  </span>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {COVER_PRESETS.map((p) => (
                     <button
                       key={p.label}
                       type="button"
                       onClick={() => setCoverUrl(p.url)}
-                      className="text-xs px-2.5 py-0.5 rounded-md border hover:bg-accent transition-colors cursor-pointer"
+                      className="text-[11px] px-2 py-0.5 rounded-md border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     >
                       {p.label}
                     </button>
@@ -337,12 +276,12 @@ function RestaurantSettingsForm({
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="cfg-logo">URL de logotipo (opcional)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="cfg-logo">Logo (URL)</Label>
                 <Input
                   id="cfg-logo"
                   type="url"
-                  placeholder="https://... (si se deja vacío se usa un monograma elegante)"
+                  placeholder="https://..."
                   value={logoUrl}
                   onChange={(e) => setLogoUrl(e.target.value)}
                 />
@@ -350,47 +289,39 @@ function RestaurantSettingsForm({
             </CardContent>
           </Card>
 
-          {/* Contacto y horarios */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Contacto y ubicación</CardTitle>
-              <CardDescription>
-                Información visible en la cabecera del menú público para tus clientes.
-              </CardDescription>
+          <Card className="py-5 gap-4">
+            <CardHeader className="pb-0">
+              <CardTitle className="text-sm font-semibold">Contacto</CardTitle>
             </CardHeader>
             <CardContent className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="cfg-phone">Teléfono</Label>
                 <Input
                   id="cfg-phone"
-                  placeholder="+504 2234-8910"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="cfg-wa">WhatsApp</Label>
                 <Input
                   id="cfg-wa"
-                  placeholder="+504 9988-1122"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                 />
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="cfg-address">Dirección física</Label>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="cfg-address">Dirección</Label>
                 <Input
                   id="cfg-address"
-                  placeholder="Blvd. Morazán, Tegucigalpa"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
               </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="cfg-hours">Horario de atención</Label>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="cfg-hours">Horario</Label>
                 <Input
                   id="cfg-hours"
-                  placeholder="Lun - Dom: 11:30 AM - 10:00 PM"
                   value={openingHours}
                   onChange={(e) => setOpeningHours(e.target.value)}
                 />
@@ -399,10 +330,9 @@ function RestaurantSettingsForm({
           </Card>
         </div>
 
-        {/* Columna derecha: Vista previa en vivo */}
-        <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+        <div className="lg:col-span-4 lg:sticky lg:top-20">
           <Card className="overflow-hidden pt-0 gap-4">
-            <div className="relative h-40 bg-stone-900">
+            <div className="relative h-36 bg-stone-900">
               {coverUrl ? (
                 <img
                   src={coverUrl}
@@ -417,18 +347,10 @@ function RestaurantSettingsForm({
                   }}
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-              <div className="absolute top-3 right-3">
-                <Badge
-                  style={{ backgroundColor: primaryColor }}
-                  className="text-white border-0"
-                >
-                  Vista previa móvil
-                </Badge>
-              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
               <div className="absolute bottom-3 left-4 right-4 text-white flex items-end gap-3">
                 <div
-                  className="size-12 rounded-xl border-2 border-white/80 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden shadow-md"
+                  className="size-11 rounded-xl border-2 border-white/80 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {logoUrl ? (
@@ -446,22 +368,19 @@ function RestaurantSettingsForm({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-bold text-base leading-tight truncate">
-                    {name || "Nombre del restaurante"}
+                  <p className="font-semibold text-sm leading-tight truncate">
+                    {name || "Restaurante"}
                   </p>
-                  <p className="text-xs text-white/80 truncate">
-                    {cuisineType || "Tipo de cocina"}
+                  <p className="text-[11px] text-white/75 truncate">
+                    {cuisineType}
                   </p>
                 </div>
               </div>
             </div>
 
-            <CardContent className="space-y-3 text-xs">
-              <p className="text-muted-foreground leading-relaxed">
-                {description || "Descripción visible para tus clientes."}
-              </p>
-              <Separator />
-              <div className="space-y-2 text-muted-foreground">
+            <CardContent className="space-y-3 text-xs text-muted-foreground">
+              {description && <p className="leading-relaxed">{description}</p>}
+              <div className="space-y-1.5">
                 {openingHours && (
                   <div className="flex items-center gap-2">
                     <Clock className="size-3.5 shrink-0" style={{ color: primaryColor }} />
@@ -480,14 +399,6 @@ function RestaurantSettingsForm({
                     <span>{whatsapp || phone}</span>
                   </div>
                 )}
-              </div>
-              <div className="pt-2">
-                <span
-                  className="inline-flex items-center rounded-full px-3 py-1 text-white font-medium text-xs"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  Ejemplo de botón · {currentCurrency.symbol} 195.00
-                </span>
               </div>
             </CardContent>
           </Card>

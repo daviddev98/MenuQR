@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -58,70 +57,63 @@ export function CreateRestaurantDialog({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error("Ingresa un nombre para el restaurante.");
-      return;
-    }
+    if (!name.trim()) return;
+
     const currency =
       CURRENCY_OPTIONS.find((c) => c.code === currencyCode) ?? CURRENCY_OPTIONS[0];
     const created = createRestaurant({
       name,
       cuisine_type: cuisineType || "Restaurante",
-      description:
-        description || "Menú digital interactivo actualizado en tiempo real.",
+      description,
       primary_color: primaryColor,
       currency_code: currency.code,
       currency_symbol: currency.symbol,
       address,
       opening_hours: openingHours,
     });
-    toast.success(`Restaurante "${created.name}" creado y seleccionado`);
+    toast.success(`"${created.name}" creado`);
     resetForm();
     onOpenChange(false);
     onCreated?.(created.id);
   }
 
-  const previewSlug = slugify(name || "mi-nuevo-restaurante");
+  const previewSlug = slugify(name || "restaurante");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nuevo restaurante</DialogTitle>
-          <DialogDescription>
-            Configura un nuevo negocio en tu cuenta. Podrás editar su menú y generar su
-            propio código QR independiente.
-          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="new-rest-name">Nombre del restaurante *</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-rest-name">Nombre</Label>
             <Input
               id="new-rest-name"
-              placeholder="Ej. Taquería El Fogón"
+              placeholder="Taquería El Fogón"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
-            <p className="text-xs text-muted-foreground font-mono">
-              Enlace del menú QR: /menu/{previewSlug || "mi-restaurante"}
+            <p className="text-[11px] text-muted-foreground font-mono">
+              /menu/{previewSlug || "restaurante"}
             </p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="new-rest-cuisine">Tipo de cocina</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-rest-cuisine">Cocina</Label>
               <Input
                 id="new-rest-cuisine"
-                placeholder="Ej. Parrilla, Mariscos, Café"
+                placeholder="Parrilla, Café..."
                 value={cuisineType}
                 onChange={(e) => setCuisineType(e.target.value)}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Moneda del menú</Label>
+            <div className="space-y-1.5">
+              <Label>Moneda</Label>
               <Select value={currencyCode} onValueChange={setCurrencyCode}>
                 <SelectTrigger>
                   <SelectValue />
@@ -137,11 +129,10 @@ export function CreateRestaurantDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="new-rest-desc">Descripción corta</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-rest-desc">Descripción</Label>
             <Textarea
               id="new-rest-desc"
-              placeholder="Cuéntale a tus clientes qué hace especial tu cocina..."
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -149,17 +140,16 @@ export function CreateRestaurantDialog({
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="new-rest-addr">Dirección</Label>
               <Input
                 id="new-rest-addr"
-                placeholder="Col. Centro, Calle Principal"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-rest-hours">Horarios</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-rest-hours">Horario</Label>
               <Input
                 id="new-rest-hours"
                 value={openingHours}
@@ -168,33 +158,29 @@ export function CreateRestaurantDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Color principal de marca</Label>
+          <div className="space-y-1.5">
+            <Label>Color</Label>
             <div className="flex flex-wrap items-center gap-2">
               {BRAND_COLOR_PRESETS.map((preset) => (
                 <button
                   key={preset.hex}
                   type="button"
                   onClick={() => setPrimaryColor(preset.hex)}
-                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-all cursor-pointer ${
+                  className={`size-6 rounded-full border-2 transition-transform cursor-pointer ${
                     primaryColor.toLowerCase() === preset.hex.toLowerCase()
-                      ? "border-foreground bg-accent font-medium shadow-xs"
-                      : "border-border hover:bg-muted"
+                      ? "scale-110 border-foreground"
+                      : "border-transparent"
                   }`}
-                >
-                  <span
-                    className="size-3 rounded-full"
-                    style={{ backgroundColor: preset.hex }}
-                  />
-                  {preset.name}
-                </button>
+                  style={{ backgroundColor: preset.hex }}
+                  title={preset.name}
+                />
               ))}
               <input
                 type="color"
-                aria-label="Color personalizado"
+                aria-label="Color"
                 value={primaryColor}
                 onChange={(e) => setPrimaryColor(e.target.value)}
-                className="size-7 rounded-md border border-border cursor-pointer bg-transparent p-0.5"
+                className="size-6 rounded-md border border-border cursor-pointer bg-transparent p-0.5"
               />
             </div>
           </div>
@@ -207,7 +193,7 @@ export function CreateRestaurantDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit">Crear restaurante</Button>
+            <Button type="submit">Crear</Button>
           </DialogFooter>
         </form>
       </DialogContent>

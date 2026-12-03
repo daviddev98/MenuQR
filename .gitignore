@@ -46,3 +46,10 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# .NET / C# API
+api/bin/
+api/obj/
+*.user
+.vs/
+api/.vs/

@@ -10,7 +10,6 @@ import {
   ExternalLink,
   FileCode2,
   ImageDown,
-  QrCode,
   ScanLine,
   Share2,
   Store,
@@ -19,13 +18,7 @@ import { toast } from "sonner";
 import { useApp } from "@/components/providers/app-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -69,13 +62,10 @@ export default function QrGeneratorPage() {
 
   if (!activeRestaurant) {
     return (
-      <div className="py-12 text-center space-y-3">
-        <Store className="size-10 mx-auto text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">
-          Selecciona un restaurante para generar su código QR.
-        </p>
-        <Button asChild>
-          <Link href="/dashboard/restaurantes">Ir a Mis Restaurantes</Link>
+      <div className="py-16 text-center space-y-3">
+        <Store className="size-8 mx-auto text-muted-foreground" />
+        <Button size="sm" asChild>
+          <Link href="/dashboard/restaurantes">Ir a Restaurantes</Link>
         </Button>
       </div>
     );
@@ -115,8 +105,7 @@ function QrGeneratorEditor({
     activeQrConfig?.include_frame ?? true
   );
   const [frameText, setFrameText] = useState(
-    activeQrConfig?.frame_text ??
-      `Escanea para ver el menú de ${activeRestaurant.name}`
+    activeQrConfig?.frame_text ?? "Escanea para ver nuestro menú"
   );
 
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
@@ -138,17 +127,12 @@ function QrGeneratorEditor({
       width: 640,
       margin: 2,
       errorCorrectionLevel: "H",
-      color: {
-        dark: fgColor,
-        light: bgColor,
-      },
+      color: { dark: fgColor, light: bgColor },
     })
       .then((url) => {
         if (!cancelled) setQrDataUrl(url);
       })
-      .catch(() => {
-        // Ignorar errores temporales si el usuario escribe un hex incompleto
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -163,22 +147,21 @@ function QrGeneratorEditor({
       include_frame: includeFrame,
       frame_text: frameText.trim() || "Escanea para ver nuestro menú",
     });
-    toast.success("Diseño de QR guardado para este restaurante");
+    toast.success("Guardado");
   }
 
   async function handleCopyUrl() {
     try {
       await navigator.clipboard.writeText(targetUrl);
       setCopied(true);
-      toast.success("Enlace copiado al portapapeles");
+      toast.success("Enlace copiado");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("No se pudo copiar el enlace");
+      toast.error("No se pudo copiar");
     }
   }
 
   async function handleDownloadRawPng() {
-    if (!activeRestaurant) return;
     const pngUrl = await QRCode.toDataURL(targetUrl, {
       width: 1024,
       margin: 3,
@@ -191,11 +174,10 @@ function QrGeneratorEditor({
       tableNumber.trim() ? `-mesa-${tableNumber.trim()}` : ""
     }.png`;
     a.click();
-    toast.success("Imagen PNG del código QR descargada");
+    toast.success("PNG descargado");
   }
 
   async function handleDownloadSvg() {
-    if (!activeRestaurant) return;
     const svgString = await QRCode.toString(targetUrl, {
       type: "svg",
       margin: 2,
@@ -209,11 +191,10 @@ function QrGeneratorEditor({
     a.download = `qr-${activeRestaurant.slug}.svg`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Archivo vectorial SVG descargado");
+    toast.success("SVG descargado");
   }
 
   async function generateBrandedCardBlob(): Promise<Blob | null> {
-    if (!activeRestaurant) return null;
     const width = 900;
     const height = 1220;
     const canvas = document.createElement("canvas");
@@ -222,15 +203,12 @@ function QrGeneratorEditor({
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Fondo blanco limpio
     ctx.fillStyle = "#FAFAF9";
     ctx.fillRect(0, 0, width, height);
 
-    // Encabezado con color de marca
     ctx.fillStyle = activeRestaurant.primary_color;
     ctx.fillRect(0, 0, width, 290);
 
-    // Monograma del restaurante
     const initials = activeRestaurant.name
       .split(" ")
       .filter(Boolean)
@@ -247,7 +225,6 @@ function QrGeneratorEditor({
     ctx.textBaseline = "middle";
     ctx.fillText(initials || "QR", width / 2, 104);
 
-    // Nombre del restaurante y tipo de cocina
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "bold 44px system-ui, -apple-system, sans-serif";
     ctx.fillText(activeRestaurant.name, width / 2, 196, width - 100);
@@ -255,13 +232,12 @@ function QrGeneratorEditor({
     ctx.fillStyle = "rgba(255,255,255,0.88)";
     ctx.font = "500 24px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      activeRestaurant.cuisine_type || "Menú Digital Interactivo",
+      activeRestaurant.cuisine_type || "Menú Digital",
       width / 2,
       244,
       width - 120
     );
 
-    // Tarjeta central blanca con sombra suave
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.08)";
     ctx.shadowBlur = 32;
@@ -276,7 +252,6 @@ function QrGeneratorEditor({
     drawRoundedRect(ctx, 110, 340, width - 220, 680, 36);
     ctx.stroke();
 
-    // Generar QR de alta resolución e incrustarlo
     const qrHighRes = await QRCode.toDataURL(targetUrl, {
       width: 560,
       margin: 2,
@@ -294,7 +269,6 @@ function QrGeneratorEditor({
       img.src = qrHighRes;
     });
 
-    // Etiqueta opcional de mesa
     if (tableNumber.trim()) {
       ctx.fillStyle = activeRestaurant.primary_color;
       drawRoundedRect(ctx, width / 2 - 120, 932, 240, 52, 26);
@@ -304,7 +278,6 @@ function QrGeneratorEditor({
       ctx.fillText(`Mesa ${tableNumber.trim()}`, width / 2, 959);
     }
 
-    // Texto CTA debajo de la tarjeta
     ctx.fillStyle = "#1C1917";
     ctx.font = "bold 30px system-ui, -apple-system, sans-serif";
     ctx.fillText(
@@ -314,7 +287,6 @@ function QrGeneratorEditor({
       width - 120
     );
 
-    // URL al pie
     ctx.fillStyle = "#78716C";
     ctx.font = "500 20px ui-monospace, monospace";
     ctx.fillText(`/menu/${activeRestaurant.slug}`, width / 2, 1148, width - 120);
@@ -323,23 +295,18 @@ function QrGeneratorEditor({
   }
 
   async function handleDownloadBrandedCard() {
-    if (!activeRestaurant) return;
     const blob = await generateBrandedCardBlob();
-    if (!blob) {
-      toast.error("No se pudo generar la tarjeta QR");
-      return;
-    }
+    if (!blob) return;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `tarjeta-menu-qr-${activeRestaurant.slug}.png`;
+    a.download = `tarjeta-qr-${activeRestaurant.slug}.png`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Tarjeta QR lista para compartir o imprimir descargada");
+    toast.success("Tarjeta QR descargada");
   }
 
   async function handleNativeShare() {
-    if (!activeRestaurant) return;
     try {
       const blob = await generateBrandedCardBlob();
       if (blob && typeof navigator !== "undefined" && navigator.share) {
@@ -350,59 +317,38 @@ function QrGeneratorEditor({
         );
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: `Menú digital - ${activeRestaurant.name}`,
-            text: `Escanea este QR o entra aquí para ver nuestro menú: ${targetUrl}`,
+            title: activeRestaurant.name,
             files: [file],
           });
           return;
         }
         await navigator.share({
-          title: `Menú digital - ${activeRestaurant.name}`,
+          title: activeRestaurant.name,
           url: targetUrl,
         });
         return;
       }
       await handleCopyUrl();
     } catch {
-      // El usuario canceló el diálogo de compartir
     }
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Generador de Código QR
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Personaliza y descarga la imagen del código QR de{" "}
-            <span className="font-medium text-foreground">
-              {activeRestaurant.name}
-            </span>{" "}
-            para compartir con tus clientes o imprimir en mesas.
-          </p>
-        </div>
-
-        <Badge variant="outline" className="w-fit gap-1.5 py-1.5 px-3 bg-card">
-          <ScanLine className="size-4 text-primary" />
-          <span>{activeQrConfig?.scan_count ?? 0} escaneos registrados</span>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold tracking-tight">Código QR</h2>
+        <Badge variant="outline" className="gap-1.5 py-1 px-2.5 bg-card font-normal">
+          <ScanLine className="size-3.5 text-primary" />
+          <span className="font-mono">{activeQrConfig?.scan_count ?? 0}</span>
+          escaneos
         </Badge>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Columna izquierda: Personalización */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle className="text-base">Personalización del QR</CardTitle>
-            <CardDescription>
-              Ajusta el estilo visual, texto de invitación o número de mesa.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {/* Enlace destino */}
-            <div className="space-y-2">
-              <Label>Enlace público del menú</Label>
+        <Card className="lg:col-span-6 py-5">
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Enlace</Label>
               <div className="flex gap-2">
                 <Input
                   readOnly
@@ -414,7 +360,7 @@ function QrGeneratorEditor({
                   variant="outline"
                   size="icon"
                   onClick={handleCopyUrl}
-                  title="Copiar enlace"
+                  title="Copiar"
                 >
                   {copied ? (
                     <Check className="size-4 text-emerald-600" />
@@ -430,7 +376,7 @@ function QrGeneratorEditor({
                         : ""
                     }`}
                     target="_blank"
-                    title="Abrir menú"
+                    title="Abrir"
                   >
                     <ExternalLink className="size-4" />
                   </Link>
@@ -438,40 +384,38 @@ function QrGeneratorEditor({
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="qr-label">Nombre del diseño</Label>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-label">Etiqueta</Label>
                 <Input
                   id="qr-label"
-                  placeholder="Ej. Menú Principal / Terraza"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="qr-table">Número de mesa (opcional)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="qr-table">Mesa</Label>
                 <Input
                   id="qr-table"
-                  placeholder="Ej. 5 o Terraza 2"
+                  placeholder="Opcional"
                   value={tableNumber}
                   onChange={(e) => setTableNumber(e.target.value)}
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="qr-frame-text">Texto de invitación en la tarjeta</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="qr-frame-text">Texto de tarjeta</Label>
               <Input
                 id="qr-frame-text"
-                placeholder="Escanea para ver nuestro menú"
                 value={frameText}
                 onChange={(e) => setFrameText(e.target.value)}
               />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Color del código QR</Label>
+              <div className="space-y-1.5">
+                <Label>Color QR</Label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -491,20 +435,19 @@ function QrGeneratorEditor({
                       key={hex}
                       type="button"
                       onClick={() => setFgColor(hex)}
-                      className={`size-6 rounded-full border-2 transition-transform cursor-pointer ${
+                      className={`size-5 rounded-full border-2 transition-transform cursor-pointer ${
                         fgColor.toLowerCase() === hex.toLowerCase()
                           ? "scale-110 border-foreground"
                           : "border-transparent"
                       }`}
                       style={{ backgroundColor: hex }}
-                      title={hex}
                     />
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label>Color de fondo del QR</Label>
+              <div className="space-y-1.5">
+                <Label>Fondo</Label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -518,19 +461,13 @@ function QrGeneratorEditor({
                     className="font-mono text-xs"
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Mantén alto contraste para un escaneo rápido con celular.
-                </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div>
-                <Label htmlFor="qr-include-frame">Vista con tarjeta imprimible</Label>
-                <p className="text-xs text-muted-foreground">
-                  Muestra el marco con nombre de restaurante y texto de invitación.
-                </p>
-              </div>
+            <div className="flex items-center justify-between pt-1">
+              <Label htmlFor="qr-include-frame" className="cursor-pointer">
+                Incluir tarjeta
+              </Label>
               <Switch
                 id="qr-include-frame"
                 checked={includeFrame}
@@ -540,123 +477,93 @@ function QrGeneratorEditor({
 
             <Separator />
 
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="secondary" onClick={handleSaveConfig}>
-                Guardar configuración QR
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={handleSaveConfig}>
+                Guardar
               </Button>
-              <Button type="button" variant="outline" onClick={handleNativeShare}>
-                <Share2 className="size-4" />
+              <Button type="button" size="sm" variant="outline" onClick={handleNativeShare}>
+                <Share2 className="size-3.5" />
                 Compartir
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Columna derecha: Vista previa y descargas */}
-        <div className="lg:col-span-6 space-y-4">
-          <Card className="overflow-hidden">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <QrCode className="size-4 text-primary" />
-                  Vista previa lista para clientes
-                </CardTitle>
-                <Badge variant="secondary">{label || "Menú Principal"}</Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="flex flex-col items-center">
-              {includeFrame ? (
-                <div className="w-full max-w-sm rounded-2xl border shadow-md overflow-hidden bg-stone-50">
-                  <div
-                    className="px-6 py-5 text-center text-white space-y-1.5"
-                    style={{ backgroundColor: activeRestaurant.primary_color }}
-                  >
-                    <div className="size-11 mx-auto rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">
-                      {activeRestaurant.name
-                        .split(" ")
-                        .slice(0, 2)
-                        .map((w) => w[0]?.toUpperCase() ?? "")
-                        .join("")}
-                    </div>
-                    <h3 className="font-bold text-lg leading-tight">
-                      {activeRestaurant.name}
-                    </h3>
-                    <p className="text-xs text-white/85">
-                      {activeRestaurant.cuisine_type || "Menú Digital Interactivo"}
-                    </p>
+        <Card className="lg:col-span-6 py-6">
+          <CardContent className="flex flex-col items-center gap-6">
+            {includeFrame ? (
+              <div className="w-full max-w-xs rounded-2xl border shadow-sm overflow-hidden bg-stone-50">
+                <div
+                  className="px-5 py-4 text-center text-white space-y-1"
+                  style={{ backgroundColor: activeRestaurant.primary_color }}
+                >
+                  <div className="size-9 mx-auto rounded-full bg-white/20 flex items-center justify-center font-semibold text-xs">
+                    {activeRestaurant.name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0]?.toUpperCase() ?? "")
+                      .join("")}
                   </div>
+                  <h3 className="font-semibold text-base leading-tight">
+                    {activeRestaurant.name}
+                  </h3>
+                </div>
 
-                  <div className="p-6 flex flex-col items-center gap-4">
-                    <div className="rounded-2xl border bg-white p-3 shadow-xs">
-                      {qrDataUrl ? (
-                        <img
-                          src={qrDataUrl}
-                          alt={`Código QR de ${activeRestaurant.name}`}
-                          className="size-56 object-contain"
-                        />
-                      ) : (
-                        <div className="size-56 flex items-center justify-center text-muted-foreground text-xs">
-                          Generando QR...
-                        </div>
-                      )}
-                    </div>
-
-                    {tableNumber.trim() && (
-                      <Badge
-                        style={{ backgroundColor: activeRestaurant.primary_color }}
-                        className="text-white border-0 px-3 py-1"
-                      >
-                        Mesa {tableNumber.trim()}
-                      </Badge>
+                <div className="p-5 flex flex-col items-center gap-3.5">
+                  <div className="rounded-xl border bg-white p-2.5">
+                    {qrDataUrl && (
+                      <img
+                        src={qrDataUrl}
+                        alt={activeRestaurant.name}
+                        className="size-48 object-contain"
+                      />
                     )}
-
-                    <div className="text-center space-y-1">
-                      <p className="font-semibold text-sm text-stone-900">
-                        {frameText || "Escanea para ver nuestro menú"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground font-mono">
-                        /menu/{activeRestaurant.slug}
-                      </p>
-                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border bg-white p-5 shadow-xs">
-                  {qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt={`Código QR de ${activeRestaurant.name}`}
-                      className="size-64 object-contain"
-                    />
-                  ) : (
-                    <div className="size-64 flex items-center justify-center text-muted-foreground text-xs">
-                      Generando QR...
-                    </div>
-                  )}
-                </div>
-              )}
 
-              {/* Botones de descarga */}
-              <div className="w-full max-w-sm grid gap-2.5 mt-6">
-                <Button size="lg" className="w-full" onClick={handleDownloadBrandedCard}>
-                  <ImageDown className="size-4" />
-                  Descargar Tarjeta QR (PNG para compartir)
-                </Button>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button variant="outline" onClick={handleDownloadRawPng}>
-                    <Download className="size-4" />
-                    Solo QR (PNG)
-                  </Button>
-                  <Button variant="outline" onClick={handleDownloadSvg}>
-                    <FileCode2 className="size-4" />
-                    Vector (SVG)
-                  </Button>
+                  {tableNumber.trim() && (
+                    <Badge
+                      style={{ backgroundColor: activeRestaurant.primary_color }}
+                      className="text-white border-0"
+                    >
+                      Mesa {tableNumber.trim()}
+                    </Badge>
+                  )}
+
+                  <p className="font-medium text-xs text-center text-stone-800">
+                    {frameText || "Escanea para ver nuestro menú"}
+                  </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            ) : (
+              <div className="rounded-2xl border bg-white p-4">
+                {qrDataUrl && (
+                  <img
+                    src={qrDataUrl}
+                    alt={activeRestaurant.name}
+                    className="size-56 object-contain"
+                  />
+                )}
+              </div>
+            )}
+
+            <div className="w-full max-w-xs grid gap-2">
+              <Button className="w-full" onClick={handleDownloadBrandedCard}>
+                <ImageDown className="size-4" />
+                Descargar tarjeta PNG
+              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="sm" onClick={handleDownloadRawPng}>
+                  <Download className="size-3.5" />
+                  PNG
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleDownloadSvg}>
+                  <FileCode2 className="size-3.5" />
+                  SVG
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

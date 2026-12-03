@@ -8,7 +8,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { INITIAL_DEMO_STATE } from "@/lib/mock-data";
-import { getDataMode } from "@/lib/supabase/client";
+import { getDataMode } from "@/lib/api/client";
 import type {
   DemoStoreState,
   MenuCategory,
@@ -33,13 +33,16 @@ function readStateFromStorage(): DemoStoreState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoStoreState;
-      if (parsed && Array.isArray(parsed.restaurants) && Array.isArray(parsed.users)) {
+      if (
+        parsed &&
+        Array.isArray(parsed.restaurants) &&
+        Array.isArray(parsed.users)
+      ) {
         clientStateCache = parsed;
         return clientStateCache;
       }
     }
   } catch {
-    // Ignorar errores de lectura y usar datos iniciales
   }
   clientStateCache = INITIAL_DEMO_STATE;
   return clientStateCache;
@@ -53,7 +56,6 @@ function updateDemoStore(updater: (prev: DemoStoreState) => DemoStoreState) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // Ignorar si localStorage no está disponible
     }
   }
   listeners.forEach((listener) => listener());
@@ -98,7 +100,7 @@ function generateId(prefix: string): string {
 
 interface AppContextValue {
   hydrated: boolean;
-  dataMode: "demo" | "supabase";
+  dataMode: "demo" | "api";
   currentUser: UserProfile | null;
   userRestaurants: Restaurant[];
   activeRestaurant: Restaurant | null;
@@ -106,7 +108,6 @@ interface AppContextValue {
   activeItems: MenuItem[];
   activeQrConfig: QrConfig | null;
   allRestaurants: Restaurant[];
-  // Auth
   login: (email: string, password: string) => { ok: boolean; error?: string };
   register: (
     fullName: string,
@@ -114,7 +115,6 @@ interface AppContextValue {
     password: string
   ) => { ok: boolean; error?: string };
   logout: () => void;
-  // Restaurants
   selectRestaurant: (restaurantId: string) => void;
   createRestaurant: (
     data: Pick<
@@ -129,7 +129,13 @@ interface AppContextValue {
       Partial<
         Pick<
           Restaurant,
-          "slug" | "phone" | "whatsapp" | "address" | "opening_hours" | "logo_url" | "cover_url"
+          | "slug"
+          | "phone"
+          | "whatsapp"
+          | "address"
+          | "opening_hours"
+          | "logo_url"
+          | "cover_url"
         >
       >
   ) => Restaurant;
@@ -138,18 +144,18 @@ interface AppContextValue {
     patch: Partial<Omit<Restaurant, "id" | "owner_id" | "created_at">>
   ) => { ok: boolean; error?: string };
   deleteRestaurant: (restaurantId: string) => void;
-  // Categories
   createCategory: (
     restaurantId: string,
     data: { name: string; description: string; is_active?: boolean }
   ) => MenuCategory;
   updateCategory: (
     categoryId: string,
-    patch: Partial<Pick<MenuCategory, "name" | "description" | "is_active" | "sort_order">>
+    patch: Partial<
+      Pick<MenuCategory, "name" | "description" | "is_active" | "sort_order">
+    >
   ) => void;
   deleteCategory: (categoryId: string) => void;
   moveCategory: (categoryId: string, direction: "up" | "down") => void;
-  // Items
   createMenuItem: (
     data: Omit<MenuItem, "id" | "created_at" | "updated_at" | "sort_order">
   ) => MenuItem;
@@ -158,24 +164,26 @@ interface AppContextValue {
     patch: Partial<Omit<MenuItem, "id" | "restaurant_id" | "created_at">>
   ) => void;
   deleteMenuItem: (itemId: string) => void;
-  // QR
   updateQrConfig: (
     restaurantId: string,
     patch: Partial<
       Pick<
         QrConfig,
-        "label" | "table_number" | "fg_color" | "bg_color" | "include_frame" | "frame_text"
+        | "label"
+        | "table_number"
+        | "fg_color"
+        | "bg_color"
+        | "include_frame"
+        | "frame_text"
       >
     >
   ) => void;
   recordQrScan: (slug: string) => void;
-  // Public lookup
   getPublicMenuBySlug: (slug: string) => {
     restaurant: Restaurant;
     categories: MenuCategory[];
     items: MenuItem[];
   } | null;
-  // Utilities
   resetDemoData: () => void;
 }
 
@@ -239,16 +247,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         (u) => u.email.toLowerCase() === normalized
       );
       if (!found) {
-        return {
-          ok: false,
-          error: "No encontramos una cuenta con ese correo electrónico.",
-        };
+        return { ok: false, error: "Cuenta no encontrada." };
       }
       if (found.password && found.password !== password) {
-        return {
-          ok: false,
-          error: "Contraseña incorrecta. Para la cuenta demo usa: demo1234",
-        };
+        return { ok: false, error: "Contraseña incorrecta." };
       }
       const firstRest = state.restaurants.find((r) => r.owner_id === found.id);
       setState((prev) => ({
@@ -265,10 +267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (fullName: string, email: string, password: string) => {
       const normalized = email.trim().toLowerCase();
       if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
-        return {
-          ok: false,
-          error: "Ya existe una cuenta registrada con ese correo.",
-        };
+        return { ok: false, error: "Ese correo ya está registrado." };
       }
       const now = new Date().toISOString();
       const newUser: UserProfile = {
@@ -287,7 +286,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         owner_id: newUser.id,
         name: `Restaurante de ${newUser.full_name.split(" ")[0]}`,
         slug: uniqueSlug,
-        description: "Personaliza la descripción, horarios y platillos desde tu panel.",
+        description: "",
         cuisine_type: "Cocina Contemporánea",
         logo_url: "",
         cover_url:
@@ -307,8 +306,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const starterCategory: MenuCategory = {
         id: starterCatId,
         restaurant_id: restId,
-        name: "Especialidades de la Casa",
-        description: "Nuestros platillos principales",
+        name: "Especialidades",
+        description: "",
         sort_order: 1,
         is_active: true,
         created_at: now,
@@ -386,7 +385,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: generateId("cat"),
         restaurant_id: id,
         name: "Platos Principales",
-        description: "Selección principal del menú",
+        description: "",
         sort_order: 1,
         is_active: true,
         created_at: now,
@@ -422,16 +421,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (patch.slug !== undefined) {
         const cleaned = slugify(patch.slug);
         if (!cleaned) {
-          return { ok: false, error: "El enlace (slug) no puede estar vacío." };
+          return { ok: false, error: "El enlace no puede estar vacío." };
         }
         const duplicate = state.restaurants.some(
           (r) => r.id !== restaurantId && r.slug === cleaned
         );
         if (duplicate) {
-          return {
-            ok: false,
-            error: "Ese enlace público (slug) ya está en uso por otro restaurante.",
-          };
+          return { ok: false, error: "Ese enlace ya está en uso." };
         }
         patch = { ...patch, slug: cleaned };
       }

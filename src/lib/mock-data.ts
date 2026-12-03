@@ -66,7 +66,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
     },
   ],
   categories: [
-    // La Brasa Catracha
     {
       id: "cat-brasa-1",
       restaurant_id: REST_BRASA_ID,
@@ -97,7 +96,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-    // Café Altura & Masa
     {
       id: "cat-cafe-1",
       restaurant_id: REST_CAFE_ID,
@@ -130,7 +128,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
     },
   ],
   items: [
-    // La Brasa Catracha - Entradas
     {
       id: "item-brasa-1",
       restaurant_id: REST_BRASA_ID,
@@ -185,7 +182,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-    // La Brasa Catracha - Cortes
     {
       id: "item-brasa-4",
       restaurant_id: REST_BRASA_ID,
@@ -240,7 +236,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-    // La Brasa Catracha - Bebidas
     {
       id: "item-brasa-7",
       restaurant_id: REST_BRASA_ID,
@@ -277,8 +272,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-
-    // Café Altura & Masa - Café
     {
       id: "item-cafe-1",
       restaurant_id: REST_CAFE_ID,
@@ -315,7 +308,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-    // Café Altura & Masa - Panadería
     {
       id: "item-cafe-3",
       restaurant_id: REST_CAFE_ID,
@@ -352,7 +344,6 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       created_at: now,
       updated_at: now,
     },
-    // Café Altura & Masa - Brunch
     {
       id: "item-cafe-5",
       restaurant_id: REST_CAFE_ID,
@@ -411,7 +402,7 @@ export const INITIAL_DEMO_STATE: DemoStoreState = {
       fg_color: "#0F766E",
       bg_color: "#FFFFFF",
       include_frame: true,
-      frame_text: "Escanea para descubrir el menú de hoy",
+      frame_text: "Escanea para ver el menú",
       scan_count: 89,
       updated_at: now,
     },

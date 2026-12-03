@@ -2,7 +2,7 @@ export interface UserProfile {
   id: string;
   full_name: string;
   email: string;
-  password?: string; // Solo para validación en modo demo local
+  password?: string;
   avatar_url?: string;
   created_at: string;
 }
@@ -87,11 +87,11 @@ export interface DemoStoreState {
 }
 
 export const CURRENCY_OPTIONS = [
-  { code: "HNL", symbol: "L", label: "Lempira Hondureño (L)" },
-  { code: "USD", symbol: "$", label: "Dólar Estadounidense ($)" },
+  { code: "HNL", symbol: "L", label: "Lempira (L)" },
+  { code: "USD", symbol: "$", label: "Dólar ($)" },
   { code: "MXN", symbol: "MX$", label: "Peso Mexicano (MX$)" },
-  { code: "GTQ", symbol: "Q", label: "Quetzal Guatemalteco (Q)" },
-  { code: "CRC", symbol: "₡", label: "Colón Costarricense (₡)" },
+  { code: "GTQ", symbol: "Q", label: "Quetzal (Q)" },
+  { code: "CRC", symbol: "₡", label: "Colón (₡)" },
   { code: "EUR", symbol: "€", label: "Euro (€)" },
 ] as const;
 

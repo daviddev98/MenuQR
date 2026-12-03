@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  CheckCircle2,
   ExternalLink,
   Plus,
   QrCode,
@@ -18,18 +17,10 @@ import { CreateRestaurantDialog } from "@/components/dashboard/create-restaurant
 import { useApp } from "@/components/providers/app-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -58,45 +49,33 @@ export default function RestaurantsPage() {
   function confirmDelete() {
     if (!restaurantToDelete) return;
     deleteRestaurant(restaurantToDelete.id);
-    toast.success(`Restaurante "${restaurantToDelete.name}" eliminado`);
+    toast.success(`"${restaurantToDelete.name}" eliminado`);
     setRestaurantToDelete(null);
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Mis Restaurantes</h2>
-          <p className="text-sm text-muted-foreground">
-            Administra múltiples negocios o sucursales desde tu cuenta. Cada uno tiene su
-            propio menú y código QR.
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold tracking-tight">Restaurantes</h2>
+        <Button size="sm" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
-          Nuevo restaurante
+          Nuevo
         </Button>
       </div>
 
       {userRestaurants.length === 0 ? (
-        <Card className="py-12">
+        <Card className="py-14">
           <CardContent className="flex flex-col items-center text-center space-y-3">
-            <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-              <Store className="size-6" />
-            </div>
-            <h3 className="font-semibold text-lg">Sin restaurantes todavía</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">
-              Crea tu primer restaurante para configurar categorías, platillos y descargar
-              su código QR.
-            </p>
-            <Button onClick={() => setCreateOpen(true)}>
+            <Store className="size-7 text-muted-foreground" />
+            <p className="text-sm font-medium">Sin restaurantes</p>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
-              Crear mi primer restaurante
+              Crear restaurante
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {userRestaurants.map((rest) => {
             const isSelected = rest.id === activeRestaurant?.id;
             const summary = getPublicMenuBySlug(rest.slug);
@@ -107,11 +86,10 @@ export default function RestaurantsPage() {
               <Card
                 key={rest.id}
                 className={`overflow-hidden pt-0 gap-4 transition-all ${
-                  isSelected ? "ring-2 ring-primary/60 shadow-md" : "hover:shadow-sm"
+                  isSelected ? "ring-1 ring-primary/60" : ""
                 }`}
               >
-                {/* Portada */}
-                <div className="relative h-36 bg-stone-900 overflow-hidden">
+                <div className="relative h-32 bg-stone-900 overflow-hidden">
                   {rest.cover_url ? (
                     <img
                       src={rest.cover_url}
@@ -126,70 +104,52 @@ export default function RestaurantsPage() {
                       }}
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">
                     {isSelected && (
-                      <Badge className="bg-white text-stone-950 hover:bg-white gap-1">
-                        <CheckCircle2 className="size-3 text-emerald-600" />
-                        Seleccionado
+                      <Badge className="bg-white text-stone-950 hover:bg-white text-[10px]">
+                        Activo
                       </Badge>
                     )}
-                    <Badge
-                      variant={rest.is_active ? "default" : "secondary"}
-                      style={
-                        rest.is_active
-                          ? { backgroundColor: rest.primary_color }
-                          : undefined
-                      }
-                    >
-                      {rest.is_active ? "Público" : "Pausado"}
-                    </Badge>
+                    {!rest.is_active && (
+                      <Badge variant="secondary" className="text-[10px]">
+                        Pausado
+                      </Badge>
+                    )}
                   </div>
-                  <div className="absolute bottom-3 left-3 right-3 text-white">
-                    <p className="font-bold text-lg leading-tight truncate">
+                  <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+                    <p className="font-semibold text-base leading-tight truncate">
                       {rest.name}
                     </p>
-                    <p className="text-xs text-white/80 truncate">
-                      {rest.cuisine_type || "Restaurante"} · {rest.currency_code} (
-                      {rest.currency_symbol})
+                    <p className="text-xs text-white/75 truncate">
+                      {rest.cuisine_type || "Restaurante"} · {rest.currency_code}
                     </p>
                   </div>
                 </div>
 
-                <CardHeader className="py-0">
-                  <CardTitle className="sr-only">{rest.name}</CardTitle>
-                  <CardDescription className="line-clamp-2 min-h-[2.5rem]">
-                    {rest.description || "Sin descripción configurada."}
-                  </CardDescription>
-                </CardHeader>
-
                 <CardContent className="space-y-3 py-0">
-                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/60 p-2.5 text-xs">
-                    <div>
-                      <p className="text-muted-foreground">Categorías</p>
-                      <p className="font-semibold text-sm">{catCount}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Platillos</p>
-                      <p className="font-semibold text-sm">{itemCount}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground font-mono bg-background border rounded-md px-2.5 py-1.5">
-                    <span className="truncate">/menu/{rest.slug}</span>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      {catCount} categorías · {itemCount} platillos
+                    </span>
                     <Link
                       href={`/menu/${rest.slug}`}
                       target="_blank"
-                      className="text-primary hover:underline inline-flex items-center gap-1 shrink-0 ml-2 font-sans font-medium"
+                      className="text-foreground hover:text-primary inline-flex items-center gap-1 font-medium transition-colors"
                     >
                       Abrir <ExternalLink className="size-3" />
                     </Link>
                   </div>
+                  <p className="text-xs text-muted-foreground font-mono truncate bg-muted/50 rounded-md px-2.5 py-1.5">
+                    /menu/{rest.slug}
+                  </p>
                 </CardContent>
 
-                <CardFooter className="pt-2 flex flex-wrap gap-2 justify-between border-t">
-                  <div className="flex flex-wrap gap-1.5">
+                <CardFooter className="pt-3 flex items-center justify-between border-t">
+                  <div className="flex items-center gap-1.5">
                     <Button
                       size="sm"
+                      variant="secondary"
                       onClick={() => handleSelectAndGo(rest, "/dashboard/menu")}
                     >
                       <UtensilsCrossed className="size-3.5" />
@@ -204,11 +164,13 @@ export default function RestaurantsPage() {
                       QR
                     </Button>
                     <Button
-                      size="sm"
-                      variant="outline"
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
                       onClick={() =>
                         handleSelectAndGo(rest, "/dashboard/configuracion")
                       }
+                      title="Configuración"
                     >
                       <Settings className="size-3.5" />
                     </Button>
@@ -218,9 +180,9 @@ export default function RestaurantsPage() {
                     variant="ghost"
                     className="text-muted-foreground hover:text-destructive size-8"
                     onClick={() => setRestaurantToDelete(rest)}
-                    title="Eliminar restaurante"
+                    title="Eliminar"
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 className="size-3.5" />
                   </Button>
                 </CardFooter>
               </Card>
@@ -235,18 +197,13 @@ export default function RestaurantsPage() {
         open={Boolean(restaurantToDelete)}
         onOpenChange={(open) => !open && setRestaurantToDelete(null)}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>¿Eliminar restaurante?</DialogTitle>
-            <DialogDescription>
-              Esta acción eliminará{" "}
-              <span className="font-semibold text-foreground">
-                {restaurantToDelete?.name}
-              </span>{" "}
-              junto con todas sus categorías, platillos y configuración de QR (simulando{" "}
-              <code className="font-mono text-xs">ON DELETE CASCADE</code>).
-            </DialogDescription>
+            <DialogTitle>Eliminar {restaurantToDelete?.name}</DialogTitle>
           </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Se eliminarán el restaurante, sus categorías, platillos y código QR.
+          </p>
           <DialogFooter>
             <Button
               variant="outline"
@@ -255,7 +212,7 @@ export default function RestaurantsPage() {
               Cancelar
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>
-              Sí, eliminar
+              Eliminar
             </Button>
           </DialogFooter>
         </DialogContent>

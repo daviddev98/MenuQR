@@ -15,9 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MenuQR Studio — Generador y Editor de Menús Digitales con QR",
-  description:
-    "Crea, edita y comparte menús digitales interactivos con códigos QR descargables para múltiples restaurantes. Preparado para Supabase.",
+  title: "MenuQR",
+  description: "Menús digitales interactivos con código QR",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

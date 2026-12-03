@@ -5,8 +5,6 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
-  Clock,
-  ExternalLink,
   FolderPlus,
   Pencil,
   Plus,
@@ -20,17 +18,10 @@ import { toast } from "sonner";
 import { useApp } from "@/components/providers/app-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -55,7 +46,7 @@ const DISH_IMAGE_PRESETS = [
     url: "https://images.unsplash.com/photo-1546964124-0cce460f38ef?auto=format&fit=crop&w=800&q=80",
   },
   {
-    label: "Hamburguesa",
+    label: "Burger",
     url: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
   },
   {
@@ -94,7 +85,6 @@ export default function MenuEditorPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
-  // Dialog Categoría
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(
     null
@@ -103,7 +93,6 @@ export default function MenuEditorPage() {
   const [catDesc, setCatDesc] = useState("");
   const [catActive, setCatActive] = useState(true);
 
-  // Dialog Platillo
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [itemName, setItemName] = useState("");
@@ -136,13 +125,10 @@ export default function MenuEditorPage() {
 
   if (!activeRestaurant) {
     return (
-      <div className="py-12 text-center space-y-3">
-        <Store className="size-10 mx-auto text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">
-          Crea o selecciona un restaurante para editar su menú.
-        </p>
-        <Button asChild>
-          <Link href="/dashboard/restaurantes">Ir a Mis Restaurantes</Link>
+      <div className="py-16 text-center space-y-3">
+        <Store className="size-8 mx-auto text-muted-foreground" />
+        <Button size="sm" asChild>
+          <Link href="/dashboard/restaurantes">Ir a Restaurantes</Link>
         </Button>
       </div>
     );
@@ -182,7 +168,7 @@ export default function MenuEditorPage() {
         is_active: catActive,
       });
       setSelectedCategoryId(created.id);
-      toast.success(`Categoría "${created.name}" creada`);
+      toast.success("Categoría creada");
     }
     setCatDialogOpen(false);
   }
@@ -192,12 +178,11 @@ export default function MenuEditorPage() {
     if (selectedCategoryId === cat.id) {
       setSelectedCategoryId("all");
     }
-    toast.success(`Categoría "${cat.name}" eliminada`);
+    toast.success("Categoría eliminada");
   }
 
   function openNewItem() {
     if (activeCategories.length === 0) {
-      toast.error("Primero crea al menos una categoría para tu menú.");
       openNewCategory();
       return;
     }
@@ -244,7 +229,7 @@ export default function MenuEditorPage() {
 
     const numericPrice = Number(itemPrice);
     if (Number.isNaN(numericPrice) || numericPrice < 0) {
-      toast.error("Ingresa un precio válido mayor o igual a 0.");
+      toast.error("Precio inválido");
       return;
     }
 
@@ -276,7 +261,7 @@ export default function MenuEditorPage() {
         prep_time_minutes: prep && prep > 0 ? prep : null,
         tag_codes: itemTags,
       });
-      toast.success("Platillo agregado al menú");
+      toast.success("Platillo agregado");
     }
     setItemDialogOpen(false);
   }
@@ -285,220 +270,182 @@ export default function MenuEditorPage() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Editor de Menú</h2>
-          <p className="text-sm text-muted-foreground">
-            Organiza las categorías y platillos de{" "}
-            <span className="font-medium text-foreground">
-              {activeRestaurant.name}
-            </span>
-            . Los cambios se reflejan al instante en el enlace QR.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
-              Previsualizar <ExternalLink className="size-3.5" />
-            </Link>
-          </Button>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold tracking-tight">Menú</h2>
+        <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={openNewCategory}>
-            <FolderPlus className="size-4" />
-            Nueva categoría
+            <FolderPlus className="size-3.5" />
+            Categoría
           </Button>
           <Button size="sm" onClick={openNewItem}>
-            <Plus className="size-4" />
-            Nuevo platillo
+            <Plus className="size-3.5" />
+            Platillo
           </Button>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Panel izquierdo: Categorías */}
-        <Card className="lg:col-span-4 gap-4">
-          <CardHeader className="pb-0">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Categorías</CardTitle>
-              <Button variant="ghost" size="sm" onClick={openNewCategory}>
-                <Plus className="size-3.5" /> Añadir
-              </Button>
-            </div>
-            <CardDescription>
-              Reordena las secciones tal como aparecerán en tu carta digital.
-            </CardDescription>
+        <Card className="lg:col-span-4 py-5 gap-3">
+          <CardHeader className="flex flex-row items-center justify-between pb-0">
+            <CardTitle className="text-sm font-semibold">Categorías</CardTitle>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7"
+              onClick={openNewCategory}
+              title="Nueva categoría"
+            >
+              <Plus className="size-4" />
+            </Button>
           </CardHeader>
 
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-1">
             <button
               type="button"
               onClick={() => setSelectedCategoryId("all")}
-              className={`w-full flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
                 selectedCategoryId === "all"
-                  ? "border-primary bg-primary/8 font-semibold text-foreground"
-                  : "hover:bg-muted/60"
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
               }`}
             >
-              <span>Todos los platillos</span>
-              <Badge variant="secondary" className="font-mono text-xs">
+              <span>Todos</span>
+              <span className="font-mono text-xs text-muted-foreground">
                 {activeItems.length}
-              </Badge>
+              </span>
             </button>
 
-            {activeCategories.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-5 text-center text-xs text-muted-foreground">
-                Crea tu primera categoría (ej. Entradas, Platos Fuertes, Bebidas).
-              </div>
-            ) : (
-              activeCategories.map((cat, idx) => {
-                const count = activeItems.filter(
-                  (i) => i.category_id === cat.id
-                ).length;
-                const selected = selectedCategoryId === cat.id;
+            {activeCategories.map((cat, idx) => {
+              const count = activeItems.filter(
+                (i) => i.category_id === cat.id
+              ).length;
+              const selected = selectedCategoryId === cat.id;
 
-                return (
-                  <div
-                    key={cat.id}
-                    className={`group rounded-lg border p-2.5 transition-colors ${
-                      selected
-                        ? "border-primary bg-primary/8"
-                        : "hover:bg-muted/50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategoryId(cat.id)}
-                        className="flex-1 text-left min-w-0 cursor-pointer"
+              return (
+                <div
+                  key={cat.id}
+                  className={`group rounded-lg px-2.5 py-2 transition-colors ${
+                    selected ? "bg-accent" : "hover:bg-muted/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className="flex-1 text-left min-w-0 cursor-pointer flex items-center gap-2"
+                    >
+                      <span
+                        className={`text-sm truncate ${
+                          selected
+                            ? "font-medium text-foreground"
+                            : "text-foreground/80"
+                        }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">
-                            {cat.name}
-                          </span>
-                          {!cat.is_active && (
-                            <Badge variant="outline" className="text-[10px]">
-                              Oculta
-                            </Badge>
-                          )}
-                        </div>
-                        {cat.description && (
-                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                            {cat.description}
-                          </p>
-                        )}
-                      </button>
-                      <Badge variant="secondary" className="font-mono text-xs shrink-0">
+                        {cat.name}
+                      </span>
+                      {!cat.is_active && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Oculta
+                        </Badge>
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="hidden group-hover:flex items-center gap-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          disabled={idx === 0}
+                          onClick={() => moveCategory(cat.id, "up")}
+                        >
+                          <ArrowUp className="size-3" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          disabled={idx === activeCategories.length - 1}
+                          onClick={() => moveCategory(cat.id, "down")}
+                        >
+                          <ArrowDown className="size-3" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          onClick={() => openEditCategory(cat)}
+                        >
+                          <Pencil className="size-3" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-6 text-muted-foreground hover:text-destructive"
+                          onClick={() => handleDeleteCategory(cat)}
+                        >
+                          <Trash2 className="size-3" />
+                        </Button>
+                      </div>
+                      <span className="font-mono text-xs text-muted-foreground group-hover:hidden px-1">
                         {count}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-border/50">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        disabled={idx === 0}
-                        onClick={() => moveCategory(cat.id, "up")}
-                        title="Subir orden"
-                      >
-                        <ArrowUp className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        disabled={idx === activeCategories.length - 1}
-                        onClick={() => moveCategory(cat.id, "down")}
-                        title="Bajar orden"
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        onClick={() => openEditCategory(cat)}
-                        title="Editar categoría"
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 text-muted-foreground hover:text-destructive"
-                        onClick={() => handleDeleteCategory(cat)}
-                        title="Eliminar categoría"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      </span>
                     </div>
                   </div>
-                );
-              })
-            )}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
 
-        {/* Panel derecho: Platillos */}
         <div className="lg:col-span-8 space-y-4">
-          {/* Barra de búsqueda y filtros */}
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-card border rounded-xl p-3">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1">
               <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
-                placeholder="Buscar platillo por nombre o ingrediente..."
-                className="pl-9"
+                placeholder="Buscar platillo..."
+                className="pl-9 bg-card"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2.5 shrink-0 px-1">
+            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer shrink-0">
               <Switch
-                id="filter-avail"
                 checked={onlyAvailable}
                 onCheckedChange={setOnlyAvailable}
               />
-              <Label htmlFor="filter-avail" className="text-xs cursor-pointer">
-                Solo disponibles
-              </Label>
-            </div>
+              Solo disponibles
+            </label>
           </div>
 
           {filteredItems.length === 0 ? (
-            <Card className="py-12">
+            <Card className="py-14">
               <CardContent className="flex flex-col items-center text-center space-y-3">
-                <div className="size-12 rounded-2xl bg-muted flex items-center justify-center text-muted-foreground">
-                  <UtensilsCrossed className="size-6" />
-                </div>
-                <p className="font-medium">No hay platillos en esta vista</p>
-                <p className="text-xs text-muted-foreground max-w-sm">
-                  Agrega un nuevo platillo o cambia los filtros de búsqueda para ver el
-                  resto de tu carta.
-                </p>
-                <Button size="sm" onClick={openNewItem}>
-                  <Plus className="size-4" />
+                <UtensilsCrossed className="size-6 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Sin platillos</p>
+                <Button size="sm" variant="outline" onClick={openNewItem}>
+                  <Plus className="size-3.5" />
                   Agregar platillo
                 </Button>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-3">
+            <div className="space-y-2.5">
               {filteredItems.map((item) => {
                 const cat = categoryMap.get(item.category_id);
                 return (
                   <Card
                     key={item.id}
-                    className={`py-0 overflow-hidden transition-all ${
-                      !item.is_available ? "opacity-75 bg-muted/30" : ""
+                    className={`py-0 transition-opacity ${
+                      !item.is_available ? "opacity-65" : ""
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row gap-4 p-4">
-                      {/* Imagen */}
-                      <div className="relative w-full sm:w-28 h-36 sm:h-28 rounded-lg overflow-hidden bg-muted shrink-0">
+                    <div className="flex items-center gap-3.5 p-3">
+                      <div className="size-16 rounded-lg overflow-hidden bg-muted shrink-0">
                         {item.image_url ? (
                           <img
                             src={item.image_url}
@@ -507,99 +454,60 @@ export default function MenuEditorPage() {
                           />
                         ) : (
                           <div className="size-full flex items-center justify-center text-muted-foreground">
-                            <UtensilsCrossed className="size-7 opacity-40" />
+                            <UtensilsCrossed className="size-5 opacity-40" />
                           </div>
-                        )}
-                        {item.is_featured && (
-                          <Badge className="absolute top-1.5 left-1.5 text-[10px] px-1.5 py-0 bg-amber-500 text-white border-0">
-                            <Star className="size-2.5 fill-current" /> Top
-                          </Badge>
                         )}
                       </div>
 
-                      {/* Contenido */}
-                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h3 className="font-semibold text-base leading-snug">
-                                {item.name}
-                              </h3>
-                              <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-muted-foreground">
-                                {cat && <span>{cat.name}</span>}
-                                {item.prep_time_minutes && (
-                                  <span className="inline-flex items-center gap-1">
-                                    · <Clock className="size-3" />{" "}
-                                    {item.prep_time_minutes} min
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <span className="font-mono font-bold text-base shrink-0">
-                              {formatPrice(
-                                item.price,
-                                activeRestaurant.currency_symbol
-                              )}
-                            </span>
-                          </div>
-
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {item.description || "Sin descripción."}
-                          </p>
-
-                          {item.tag_codes.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {item.tag_codes.map((code) => {
-                                const tag = DIETARY_TAGS.find(
-                                  (t) => t.code === code
-                                );
-                                if (!tag) return null;
-                                return (
-                                  <span
-                                    key={code}
-                                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border"
-                                    style={{
-                                      color: tag.color,
-                                      borderColor: `${tag.color}40`,
-                                      backgroundColor: `${tag.color}12`,
-                                    }}
-                                  >
-                                    {tag.label}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="font-medium text-sm truncate">
+                            {item.name}
+                          </h3>
+                          <span className="font-mono font-semibold text-sm shrink-0">
+                            {formatPrice(
+                              item.price,
+                              activeRestaurant.currency_symbol
+                            )}
+                          </span>
                         </div>
 
-                        {/* Controles rápidos */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/60">
-                          <div className="flex items-center gap-4">
-                            <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
-                              <Switch
-                                checked={item.is_available}
-                                onCheckedChange={(checked) => {
-                                  updateMenuItem(item.id, {
-                                    is_available: checked,
-                                  });
-                                  toast.info(
-                                    checked
-                                      ? `"${item.name}" disponible`
-                                      : `"${item.name}" marcado como agotado`
-                                  );
-                                }}
-                              />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {cat && (
+                            <span className="text-xs text-muted-foreground">
+                              {cat.name}
+                            </span>
+                          )}
+                          {item.tag_codes.map((code) => {
+                            const tag = DIETARY_TAGS.find(
+                              (t) => t.code === code
+                            );
+                            if (!tag) return null;
+                            return (
                               <span
-                                className={
-                                  item.is_available
-                                    ? "text-emerald-700 font-medium"
-                                    : "text-muted-foreground"
-                                }
+                                key={code}
+                                className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                                style={{
+                                  color: tag.color,
+                                  backgroundColor: `${tag.color}14`,
+                                }}
                               >
-                                {item.is_available ? "Disponible" : "Agotado"}
+                                {tag.label}
                               </span>
-                            </label>
+                            );
+                          })}
+                        </div>
 
+                        <div className="flex items-center justify-between pt-1">
+                          <div className="flex items-center gap-3">
+                            <Switch
+                              checked={item.is_available}
+                              onCheckedChange={(checked) =>
+                                updateMenuItem(item.id, {
+                                  is_available: checked,
+                                })
+                              }
+                            />
                             <button
                               type="button"
                               onClick={() =>
@@ -607,39 +515,38 @@ export default function MenuEditorPage() {
                                   is_featured: !item.is_featured,
                                 })
                               }
-                              className={`inline-flex items-center gap-1 text-xs cursor-pointer transition-colors ${
-                                item.is_featured
-                                  ? "text-amber-600 font-medium"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }`}
+                              className="text-muted-foreground hover:text-amber-500 cursor-pointer transition-colors"
+                              title="Destacado"
                             >
                               <Star
-                                className={`size-3.5 ${
-                                  item.is_featured ? "fill-amber-500" : ""
+                                className={`size-4 ${
+                                  item.is_featured
+                                    ? "fill-amber-500 text-amber-500"
+                                    : ""
                                 }`}
                               />
-                              Destacado
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-0.5">
                             <Button
                               variant="ghost"
-                              size="sm"
+                              size="icon"
+                              className="size-7"
                               onClick={() => openEditItem(item)}
+                              title="Editar"
                             >
                               <Pencil className="size-3.5" />
-                              Editar
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="size-8 text-muted-foreground hover:text-destructive"
+                              className="size-7 text-muted-foreground hover:text-destructive"
                               onClick={() => {
                                 deleteMenuItem(item.id);
-                                toast.success(`"${item.name}" eliminado`);
+                                toast.success("Eliminado");
                               }}
-                              title="Eliminar platillo"
+                              title="Eliminar"
                             >
                               <Trash2 className="size-3.5" />
                             </Button>
@@ -655,45 +562,36 @@ export default function MenuEditorPage() {
         </div>
       </div>
 
-      {/* Modal Categoría */}
       <Dialog open={catDialogOpen} onOpenChange={setCatDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
               {editingCategory ? "Editar categoría" : "Nueva categoría"}
             </DialogTitle>
-            <DialogDescription>
-              Agrupa tus platillos por sección (ej. Entradas, Parrilla, Postres).
-            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveCategory} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="cat-name">Nombre *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="cat-name">Nombre</Label>
               <Input
                 id="cat-name"
-                placeholder="Ej. Entradas para Compartir"
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="cat-desc">Descripción breve</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="cat-desc">Descripción</Label>
               <Textarea
                 id="cat-desc"
                 rows={2}
-                placeholder="Texto opcional debajo del título de la categoría"
                 value={catDesc}
                 onChange={(e) => setCatDesc(e.target.value)}
               />
             </div>
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div>
-                <Label htmlFor="cat-active">Visible en el menú público</Label>
-                <p className="text-xs text-muted-foreground">
-                  Si se desactiva, esta sección no aparecerá al escanear el QR.
-                </p>
-              </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="cat-active" className="cursor-pointer">
+                Visible
+              </Label>
               <Switch
                 id="cat-active"
                 checked={catActive}
@@ -708,44 +606,37 @@ export default function MenuEditorPage() {
               >
                 Cancelar
               </Button>
-              <Button type="submit">
-                {editingCategory ? "Guardar cambios" : "Crear categoría"}
-              </Button>
+              <Button type="submit">Guardar</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Modal Platillo */}
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editingItem ? "Editar platillo" : "Nuevo platillo"}
             </DialogTitle>
-            <DialogDescription>
-              Completa los detalles del producto para mostrarlo en el menú digital.
-            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSaveItem} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="item-name">Nombre del platillo *</Label>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="item-name">Nombre</Label>
                 <Input
                   id="item-name"
-                  placeholder="Ej. Puyazo a la Parrilla 12 oz"
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Categoría *</Label>
+              <div className="space-y-1.5">
+                <Label>Categoría</Label>
                 <Select value={itemCategoryId} onValueChange={setItemCategoryId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona categoría" />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {activeCategories.map((cat) => (
@@ -758,28 +649,26 @@ export default function MenuEditorPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="item-price">
-                    Precio ({activeRestaurant.currency_symbol}) *
+                    Precio ({activeRestaurant.currency_symbol})
                   </Label>
                   <Input
                     id="item-price"
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="195.00"
                     value={itemPrice}
                     onChange={(e) => setItemPrice(e.target.value)}
                     required
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="item-prep">Prep. (min)</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="item-prep">Min</Label>
                   <Input
                     id="item-prep"
                     type="number"
                     min="1"
-                    placeholder="15"
                     value={itemPrepTime}
                     onChange={(e) => setItemPrepTime(e.target.value)}
                   />
@@ -787,19 +676,18 @@ export default function MenuEditorPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="item-desc">Descripción e ingredientes</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="item-desc">Descripción</Label>
               <Textarea
                 id="item-desc"
                 rows={2}
-                placeholder="Describe ingredientes, acompañamientos o preparación..."
                 value={itemDesc}
                 onChange={(e) => setItemDesc(e.target.value)}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="item-img">URL de fotografía</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="item-img">Imagen (URL)</Label>
               <Input
                 id="item-img"
                 type="url"
@@ -807,16 +695,13 @@ export default function MenuEditorPage() {
                 value={itemImageUrl}
                 onChange={(e) => setItemImageUrl(e.target.value)}
               />
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-muted-foreground mr-1">
-                  Fotos rápidas:
-                </span>
+              <div className="flex flex-wrap gap-1.5">
                 {DISH_IMAGE_PRESETS.map((p) => (
                   <button
                     key={p.label}
                     type="button"
                     onClick={() => setItemImageUrl(p.url)}
-                    className="text-[11px] px-2 py-0.5 rounded border hover:bg-accent transition-colors cursor-pointer"
+                    className="text-[11px] px-2 py-0.5 rounded border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                   >
                     {p.label}
                   </button>
@@ -824,9 +709,9 @@ export default function MenuEditorPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Etiquetas dietéticas / especiales</Label>
-              <div className="flex flex-wrap gap-2">
+            <div className="space-y-1.5">
+              <Label>Etiquetas</Label>
+              <div className="flex flex-wrap gap-1.5">
                 {DIETARY_TAGS.map((tag) => {
                   const active = itemTags.includes(tag.code);
                   return (
@@ -834,9 +719,7 @@ export default function MenuEditorPage() {
                       key={tag.code}
                       type="button"
                       onClick={() => toggleTag(tag.code)}
-                      className={`px-2.5 py-1 rounded-full text-xs border transition-all cursor-pointer ${
-                        active ? "font-semibold shadow-xs" : "opacity-70 hover:opacity-100"
-                      }`}
+                      className="px-2.5 py-1 rounded-full text-xs border transition-all cursor-pointer"
                       style={
                         active
                           ? {
@@ -857,27 +740,21 @@ export default function MenuEditorPage() {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3 pt-1">
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <Label htmlFor="item-avail" className="text-xs cursor-pointer">
-                  Disponible ahora
-                </Label>
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
                 <Switch
-                  id="item-avail"
                   checked={itemAvailable}
                   onCheckedChange={setItemAvailable}
                 />
-              </div>
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <Label htmlFor="item-feat" className="text-xs cursor-pointer">
-                  Marcar como destacado
-                </Label>
+                Disponible
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
                 <Switch
-                  id="item-feat"
                   checked={itemFeatured}
                   onCheckedChange={setItemFeatured}
                 />
-              </div>
+                Destacado
+              </label>
             </div>
 
             <DialogFooter>
@@ -888,9 +765,7 @@ export default function MenuEditorPage() {
               >
                 Cancelar
               </Button>
-              <Button type="submit">
-                {editingItem ? "Guardar cambios" : "Agregar platillo"}
-              </Button>
+              <Button type="submit">Guardar</Button>
             </DialogFooter>
           </form>
         </DialogContent>
