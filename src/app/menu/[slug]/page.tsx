@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DIETARY_TAGS, type MenuItem } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
@@ -88,7 +89,7 @@ function PublicMenuContent() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center animate-pulse">
           <QrCode className="size-4" />
         </div>
@@ -98,8 +99,8 @@ function PublicMenuContent() {
 
   if (!menuData) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-stone-50 space-y-4">
-        <UtensilsCrossed className="size-8 text-stone-400" />
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-background space-y-4">
+        <UtensilsCrossed className="size-8 text-muted-foreground" />
         <h1 className="text-lg font-semibold">Menú no encontrado</h1>
         <Button size="sm" asChild>
           <Link href={currentUser ? "/dashboard" : "/login"}>
@@ -115,7 +116,7 @@ function PublicMenuContent() {
 
   if (!restaurant.is_active) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-stone-50 space-y-3">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-background space-y-3">
         <h1 className="text-lg font-semibold">{restaurant.name}</h1>
         <p className="text-sm text-muted-foreground">Menú no disponible</p>
         {currentUser && (
@@ -151,7 +152,7 @@ function PublicMenuContent() {
   const cleanWhatsapp = restaurant.whatsapp.replace(/[^\d]/g, "");
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900 pb-14">
+      <div className="min-h-screen bg-background text-foreground pb-14">
       <header className="relative bg-stone-950 text-white overflow-hidden">
         <div className="relative h-48 sm:h-56 w-full">
           {restaurant.cover_url ? (
@@ -187,14 +188,17 @@ function PublicMenuContent() {
               <span />
             )}
 
-            {tableNumber && (
-              <Badge
-                style={{ backgroundColor: restaurant.primary_color }}
-                className="text-white border-0"
-              >
-                Mesa {tableNumber}
-              </Badge>
-            )}
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              {tableNumber && (
+                <Badge
+                  style={{ backgroundColor: restaurant.primary_color }}
+                  className="text-white border-0"
+                >
+                  Mesa {tableNumber}
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
 
@@ -219,23 +223,23 @@ function PublicMenuContent() {
                 {restaurant.name}
               </h1>
               {restaurant.cuisine_type && (
-                <p className="text-xs text-stone-300 mt-0.5">
+                <p className="text-xs text-white/70 mt-0.5">
                   {restaurant.cuisine_type}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-stone-300">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-white/70">
             {restaurant.opening_hours && (
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-3.5 text-stone-400" />
+                <Clock className="size-3.5 text-white/50" />
                 {restaurant.opening_hours}
               </span>
             )}
             {restaurant.address && (
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-stone-400" />
+                <MapPin className="size-3.5 text-white/50" />
                 {restaurant.address}
               </span>
             )}
@@ -244,7 +248,7 @@ function PublicMenuContent() {
                 href={`tel:${restaurant.phone}`}
                 className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
-                <Phone className="size-3.5 text-stone-400" />
+                <Phone className="size-3.5 text-white/50" />
                 {restaurant.phone}
               </a>
             )}
@@ -263,13 +267,13 @@ function PublicMenuContent() {
         </div>
       </header>
 
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-stone-200">
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-3 space-y-2.5">
           <div className="relative">
             <Search className="size-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               placeholder="Buscar..."
-              className="pl-9 pr-9 bg-stone-50 border-stone-200 h-9"
+              className="pl-9 pr-9 bg-muted border-border h-9"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -321,9 +325,9 @@ function PublicMenuContent() {
                           color: "#FFFFFF",
                         }
                       : {
-                          backgroundColor: "#FFFFFF",
-                          borderColor: "#E7E5E4",
-                          color: "#44403C",
+                          backgroundColor: "var(--background)",
+                          borderColor: "var(--border)",
+                          color: "var(--foreground)",
                         }
                   }
                 >
@@ -350,9 +354,9 @@ function PublicMenuContent() {
                           color: "#FFFFFF",
                         }
                       : {
-                          backgroundColor: "#FFFFFF",
-                          borderColor: "#E7E5E4",
-                          color: "#57534E",
+                          backgroundColor: "var(--background)",
+                          borderColor: "var(--border)",
+                          color: "var(--muted-foreground)",
                         }
                   }
                 >
@@ -364,7 +368,7 @@ function PublicMenuContent() {
               <button
                 type="button"
                 onClick={() => setSelectedTags([])}
-                className="text-[11px] text-stone-500 hover:text-stone-900 underline px-1 whitespace-nowrap cursor-pointer"
+                className="text-[11px] text-muted-foreground hover:text-foreground underline px-1 whitespace-nowrap cursor-pointer"
               >
                 Limpiar
               </button>
@@ -376,7 +380,7 @@ function PublicMenuContent() {
       <main className="max-w-2xl mx-auto px-4 pt-6 space-y-8">
         {showFeaturedSection && (
           <section className="space-y-3">
-            <h2 className="font-semibold text-sm text-stone-500 uppercase tracking-wider">
+            <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">
               Destacados
             </h2>
 
@@ -386,9 +390,9 @@ function PublicMenuContent() {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="group text-left rounded-xl border border-stone-200 bg-white overflow-hidden hover:shadow-sm transition-all flex cursor-pointer"
+                  className="group text-left rounded-xl border border-border bg-card overflow-hidden hover:shadow-sm transition-all flex cursor-pointer"
                 >
-                  <div className="w-24 bg-stone-100 shrink-0 overflow-hidden">
+                  <div className="w-24 bg-muted shrink-0 overflow-hidden">
                     {item.image_url ? (
                       <img
                         src={item.image_url}
@@ -396,7 +400,7 @@ function PublicMenuContent() {
                         className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
-                      <div className="size-full flex items-center justify-center text-stone-300">
+                      <div className="size-full flex items-center justify-center text-muted-foreground">
                         <UtensilsCrossed className="size-5" />
                       </div>
                     )}
@@ -424,8 +428,8 @@ function PublicMenuContent() {
         )}
 
         {groupedCategories.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center space-y-3">
-            <p className="text-sm text-stone-500">Sin resultados</p>
+          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">Sin resultados</p>
             <Button
               variant="outline"
               size="sm"
@@ -441,7 +445,7 @@ function PublicMenuContent() {
         ) : (
           groupedCategories.map(({ category, items: catItems }) => (
             <section key={category.id} className="space-y-3">
-              <h2 className="text-base font-semibold tracking-tight pb-1 border-b border-stone-200">
+              <h2 className="text-base font-semibold tracking-tight pb-1 border-b border-border">
                 {category.name}
               </h2>
 
@@ -451,7 +455,7 @@ function PublicMenuContent() {
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedItem(item)}
-                    className={`group text-left w-full rounded-xl border border-stone-200 bg-white p-3 hover:shadow-xs transition-all flex gap-3 cursor-pointer ${
+                    className={`group text-left w-full rounded-xl border border-border bg-card p-3 hover:shadow-xs transition-all flex gap-3 cursor-pointer ${
                       !item.is_available ? "opacity-55" : ""
                     }`}
                   >
@@ -468,7 +472,7 @@ function PublicMenuContent() {
                           )}
                         </div>
                         {item.description && (
-                          <p className="text-xs text-stone-500 line-clamp-2">
+                          <p className="text-xs text-muted-foreground line-clamp-2">
                             {item.description}
                           </p>
                         )}
@@ -505,7 +509,7 @@ function PublicMenuContent() {
                       </div>
                     </div>
 
-                    <div className="size-20 sm:size-24 rounded-lg overflow-hidden bg-stone-100 shrink-0">
+                    <div className="size-20 sm:size-24 rounded-lg overflow-hidden bg-muted shrink-0">
                       {item.image_url ? (
                         <img
                           src={item.image_url}
@@ -513,7 +517,7 @@ function PublicMenuContent() {
                           className="size-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="size-full flex items-center justify-center text-stone-300">
+                        <div className="size-full flex items-center justify-center text-muted-foreground">
                           <UtensilsCrossed className="size-5" />
                         </div>
                       )}
@@ -533,7 +537,7 @@ function PublicMenuContent() {
         <DialogContent className="p-0 overflow-hidden sm:max-w-md gap-0">
           {selectedItem && (
             <>
-              <div className="relative h-52 bg-stone-100">
+              <div className="relative h-52 bg-muted">
                 {selectedItem.image_url ? (
                   <img
                     src={selectedItem.image_url}
@@ -541,7 +545,7 @@ function PublicMenuContent() {
                     className="size-full object-cover"
                   />
                 ) : (
-                  <div className="size-full flex items-center justify-center text-stone-300">
+                  <div className="size-full flex items-center justify-center text-muted-foreground">
                     <UtensilsCrossed className="size-10" />
                   </div>
                 )}
@@ -574,7 +578,7 @@ function PublicMenuContent() {
                 </DialogHeader>
 
                 {selectedItem.description && (
-                  <p className="text-sm text-stone-600 leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {selectedItem.description}
                   </p>
                 )}
@@ -616,7 +620,7 @@ export default function PublicMenuPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-stone-50" />
+        <div className="min-h-screen flex items-center justify-center bg-background" />
       }
     >
       <PublicMenuContent />
