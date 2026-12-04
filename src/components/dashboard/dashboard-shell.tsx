@@ -37,6 +37,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const NAV_ITEMS = [
   { label: "Resumen", href: "/dashboard", icon: LayoutDashboard, exact: true },
@@ -281,22 +282,25 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <h1 className="text-sm font-semibold truncate">{currentNav.label}</h1>
           </div>
 
-          {activeRestaurant && (
-            <div className="flex items-center gap-2 shrink-0">
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
-                  Ver menú
-                  <ExternalLink className="size-3.5" />
-                </Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link href="/dashboard/qr">
-                  <QrCode className="size-3.5" />
-                  <span className="hidden sm:inline">QR</span>
-                </Link>
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
+            {activeRestaurant && (
+              <>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
+                    Ver menú
+                    <ExternalLink className="size-3.5" />
+                  </Link>
+                </Button>
+                <Button size="sm" asChild>
+                  <Link href="/dashboard/qr">
+                    <QrCode className="size-3.5" />
+                    <span className="hidden sm:inline">QR</span>
+                  </Link>
+                </Button>
+              </>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
