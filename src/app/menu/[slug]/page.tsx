@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/components/providers/app-provider";
+import { menuQrApi, type PublicMenuApiResponse } from "@/lib/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +33,13 @@ import { formatPrice } from "@/lib/utils";
 function PublicMenuContent() {
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const { hydrated, getPublicMenuBySlug, recordQrScan, currentUser } = useApp();
+  const {
+    hydrated,
+    dataMode,
+    getPublicMenuBySlug,
+    recordQrScan,
+    currentUser,
+  } = useApp();
 
   const slug = typeof params?.slug === "string" ? params.slug : "";
   const tableNumber = searchParams.get("mesa");
@@ -41,6 +48,9 @@ function PublicMenuContent() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [apiMenuData, setApiMenuData] = useState<PublicMenuApiResponse | null>(
+    null
+  );
 
   const scanRecordedRef = useRef<string | null>(null);
 
@@ -52,10 +62,23 @@ function PublicMenuContent() {
     }
   }, [hydrated, slug, recordQrScan]);
 
-  const menuData = useMemo(
+  useEffect(() => {
+    if (dataMode !== "api" || !hydrated || !slug) return;
+    void menuQrApi.publicMenu.getBySlug(slug).then(setApiMenuData).catch(() => {
+      setApiMenuData(null);
+    });
+  }, [dataMode, hydrated, slug]);
+
+  useEffect(() => {
+    if (dataMode !== "api" || !hydrated || !slug) return;
+    void menuQrApi.publicMenu.recordScan(slug, tableNumber ?? undefined);
+  }, [dataMode, hydrated, slug, tableNumber]);
+
+  const demoMenuData = useMemo(
     () => (hydrated && slug ? getPublicMenuBySlug(slug) : null),
     [hydrated, slug, getPublicMenuBySlug]
   );
+  const menuData = dataMode === "api" ? apiMenuData : demoMenuData;
 
   const filteredItems = useMemo(() => {
     if (!menuData) return [];
