@@ -16,6 +16,146 @@ export function getDataMode(): "demo" | "api" {
 
 const TOKEN_STORAGE_KEY = "menuqr_jwt_token";
 
+type ApiUser = {
+  id: string;
+  fullName: string;
+  email: string;
+  avatarUrl?: string | null;
+  createdAt: string;
+};
+
+type ApiRestaurant = {
+  id: string;
+  ownerId: string;
+  name: string;
+  slug: string;
+  description: string;
+  cuisineType: string;
+  logoUrl: string;
+  coverUrl: string;
+  primaryColor: string;
+  currencyCode: string;
+  currencySymbol: string;
+  phone: string;
+  whatsapp: string;
+  address: string;
+  openingHours: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ApiCategory = {
+  id: string;
+  restaurantId: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ApiItem = {
+  id: string;
+  restaurantId: string;
+  categoryId: string;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  prepTimeMinutes: number | null;
+  sortOrder: number;
+  tagCodes: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ApiQrConfig = {
+  id: string;
+  restaurantId: string;
+  label: string;
+  tableNumber: string;
+  fgColor: string;
+  bgColor: string;
+  includeFrame: boolean;
+  frameText: string;
+  scanCount: number;
+  updatedAt: string;
+};
+
+const mapUser = (user: ApiUser): UserProfile => ({
+  id: user.id,
+  full_name: user.fullName,
+  email: user.email,
+  avatar_url: user.avatarUrl ?? "",
+  created_at: user.createdAt,
+});
+
+const mapRestaurant = (restaurant: ApiRestaurant): Restaurant => ({
+  id: restaurant.id,
+  owner_id: restaurant.ownerId,
+  name: restaurant.name,
+  slug: restaurant.slug,
+  description: restaurant.description,
+  cuisine_type: restaurant.cuisineType,
+  logo_url: restaurant.logoUrl,
+  cover_url: restaurant.coverUrl,
+  primary_color: restaurant.primaryColor,
+  currency_code: restaurant.currencyCode,
+  currency_symbol: restaurant.currencySymbol,
+  phone: restaurant.phone,
+  whatsapp: restaurant.whatsapp,
+  address: restaurant.address,
+  opening_hours: restaurant.openingHours,
+  is_active: restaurant.isActive,
+  created_at: restaurant.createdAt,
+  updated_at: restaurant.updatedAt,
+});
+
+const mapCategory = (category: ApiCategory): MenuCategory => ({
+  id: category.id,
+  restaurant_id: category.restaurantId,
+  name: category.name,
+  description: category.description,
+  sort_order: category.sortOrder,
+  is_active: category.isActive,
+  created_at: category.createdAt,
+  updated_at: category.updatedAt,
+});
+
+const mapItem = (item: ApiItem): MenuItem => ({
+  id: item.id,
+  restaurant_id: item.restaurantId,
+  category_id: item.categoryId,
+  name: item.name,
+  description: item.description,
+  price: item.price,
+  image_url: item.imageUrl,
+  is_available: item.isAvailable,
+  is_featured: item.isFeatured,
+  prep_time_minutes: item.prepTimeMinutes,
+  sort_order: item.sortOrder,
+  tag_codes: item.tagCodes,
+  created_at: item.createdAt,
+  updated_at: item.updatedAt,
+});
+
+const mapQrConfig = (config: ApiQrConfig): QrConfig => ({
+  id: config.id,
+  restaurant_id: config.restaurantId,
+  label: config.label,
+  table_number: config.tableNumber,
+  fg_color: config.fgColor,
+  bg_color: config.bgColor,
+  include_frame: config.includeFrame,
+  frame_text: config.frameText,
+  scan_count: config.scanCount,
+  updated_at: config.updatedAt,
+});
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -72,33 +212,43 @@ export interface PublicMenuApiResponse {
   availableTags: DietaryTag[];
 }
 
+type RawAuthApiResponse = Omit<AuthApiResponse, "user"> & { user: ApiUser };
+type RawPublicMenuApiResponse = Omit<
+  PublicMenuApiResponse,
+  "restaurant" | "categories" | "items"
+> & {
+  restaurant: ApiRestaurant;
+  categories: ApiCategory[];
+  items: ApiItem[];
+};
+
 export const menuQrApi = {
   auth: {
     register: (fullName: string, email: string, password: string) =>
-      request<AuthApiResponse>("/api/auth/register", {
+      request<RawAuthApiResponse>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({ fullName, email, password }),
-      }),
+      }).then((response) => ({ ...response, user: mapUser(response.user) })),
     login: (email: string, password: string) =>
-      request<AuthApiResponse>("/api/auth/login", {
+      request<RawAuthApiResponse>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
-      }),
-    me: () => request<UserProfile>("/api/auth/me"),
+      }).then((response) => ({ ...response, user: mapUser(response.user) })),
+    me: () => request<ApiUser>("/api/auth/me").then(mapUser),
   },
 
   restaurants: {
-    list: () => request<Restaurant[]>("/api/restaurants"),
+    list: () => request<ApiRestaurant[]>("/api/restaurants").then((items) => items.map(mapRestaurant)),
     create: (body: Record<string, unknown>) =>
-      request<Restaurant>("/api/restaurants", {
+      request<ApiRestaurant>("/api/restaurants", {
         method: "POST",
         body: JSON.stringify(body),
-      }),
+      }).then(mapRestaurant),
     update: (restaurantId: string, body: Record<string, unknown>) =>
-      request<Restaurant>(`/api/restaurants/${restaurantId}`, {
+      request<ApiRestaurant>(`/api/restaurants/${restaurantId}`, {
         method: "PUT",
         body: JSON.stringify(body),
-      }),
+      }).then(mapRestaurant),
     remove: (restaurantId: string) =>
       request<void>(`/api/restaurants/${restaurantId}`, {
         method: "DELETE",
@@ -107,27 +257,27 @@ export const menuQrApi = {
 
   categories: {
     list: (restaurantId: string) =>
-      request<MenuCategory[]>(`/api/restaurants/${restaurantId}/categories`),
+      request<ApiCategory[]>(`/api/restaurants/${restaurantId}/categories`).then((items) => items.map(mapCategory)),
     create: (
       restaurantId: string,
       body: { name: string; description?: string; isActive?: boolean }
     ) =>
-      request<MenuCategory>(`/api/restaurants/${restaurantId}/categories`, {
+      request<ApiCategory>(`/api/restaurants/${restaurantId}/categories`, {
         method: "POST",
         body: JSON.stringify(body),
-      }),
+      }).then(mapCategory),
     update: (
       restaurantId: string,
       categoryId: string,
       body: { name: string; description?: string; isActive: boolean }
     ) =>
-      request<MenuCategory>(
+      request<ApiCategory>(
         `/api/restaurants/${restaurantId}/categories/${categoryId}`,
         {
           method: "PUT",
           body: JSON.stringify(body),
         }
-      ),
+      ).then(mapCategory),
     reorder: (
       restaurantId: string,
       categoryId: string,
@@ -149,33 +299,33 @@ export const menuQrApi = {
 
   items: {
     list: (restaurantId: string) =>
-      request<MenuItem[]>(`/api/restaurants/${restaurantId}/items`),
+      request<ApiItem[]>(`/api/restaurants/${restaurantId}/items`).then((items) => items.map(mapItem)),
     create: (restaurantId: string, body: Record<string, unknown>) =>
-      request<MenuItem>(`/api/restaurants/${restaurantId}/items`, {
+      request<ApiItem>(`/api/restaurants/${restaurantId}/items`, {
         method: "POST",
         body: JSON.stringify(body),
-      }),
+      }).then(mapItem),
     update: (
       restaurantId: string,
       itemId: string,
       body: Record<string, unknown>
     ) =>
-      request<MenuItem>(`/api/restaurants/${restaurantId}/items/${itemId}`, {
+      request<ApiItem>(`/api/restaurants/${restaurantId}/items/${itemId}`, {
         method: "PUT",
         body: JSON.stringify(body),
-      }),
+      }).then(mapItem),
     toggleFlags: (
       restaurantId: string,
       itemId: string,
       body: { isAvailable?: boolean; isFeatured?: boolean }
     ) =>
-      request<MenuItem>(
+      request<ApiItem>(
         `/api/restaurants/${restaurantId}/items/${itemId}/flags`,
         {
           method: "PATCH",
           body: JSON.stringify(body),
         }
-      ),
+      ).then(mapItem),
     remove: (restaurantId: string, itemId: string) =>
       request<void>(`/api/restaurants/${restaurantId}/items/${itemId}`, {
         method: "DELETE",
@@ -184,17 +334,22 @@ export const menuQrApi = {
 
   qr: {
     get: (restaurantId: string) =>
-      request<QrConfig>(`/api/restaurants/${restaurantId}/qr`),
+      request<ApiQrConfig>(`/api/restaurants/${restaurantId}/qr`).then(mapQrConfig),
     update: (restaurantId: string, body: Record<string, unknown>) =>
-      request<QrConfig>(`/api/restaurants/${restaurantId}/qr`, {
+      request<ApiQrConfig>(`/api/restaurants/${restaurantId}/qr`, {
         method: "PUT",
         body: JSON.stringify(body),
-      }),
+      }).then(mapQrConfig),
   },
 
   publicMenu: {
     getBySlug: (slug: string) =>
-      request<PublicMenuApiResponse>(`/api/public/menus/${slug}`),
+      request<RawPublicMenuApiResponse>(`/api/public/menus/${slug}`).then((menu) => ({
+        restaurant: mapRestaurant(menu.restaurant),
+        categories: menu.categories.map(mapCategory),
+        items: menu.items.map(mapItem),
+        availableTags: menu.availableTags,
+      })),
     recordScan: (slug: string, tableNumber?: string) =>
       request<{ slug: string; scanCount: number }>(
         `/api/public/menus/${slug}/scan`,

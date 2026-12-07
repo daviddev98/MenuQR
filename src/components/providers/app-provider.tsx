@@ -4,11 +4,17 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
 import { INITIAL_DEMO_STATE } from "@/lib/mock-data";
-import { getDataMode } from "@/lib/api/client";
+import {
+  getDataMode,
+  getStoredToken,
+  menuQrApi,
+  setStoredToken,
+} from "@/lib/api/client";
 import type {
   DemoStoreState,
   MenuCategory,
@@ -19,7 +25,7 @@ import type {
 } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
-const STORAGE_KEY = "menuqr_studio_demo_v1";
+const STORAGE_KEY = "menuqr_studio_demo_v2";
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -52,7 +58,7 @@ function updateDemoStore(updater: (prev: DemoStoreState) => DemoStoreState) {
   const prev = readStateFromStorage();
   const next = updater(prev);
   clientStateCache = next;
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && getDataMode() === "demo") {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -108,12 +114,15 @@ interface AppContextValue {
   activeItems: MenuItem[];
   activeQrConfig: QrConfig | null;
   allRestaurants: Restaurant[];
-  login: (email: string, password: string) => { ok: boolean; error?: string };
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   register: (
     fullName: string,
     email: string,
     password: string
-  ) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   selectRestaurant: (restaurantId: string) => void;
   createRestaurant: (
@@ -190,6 +199,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const dataMode = getDataMode();
   const state = useSyncExternalStore(
     subscribeToDemoStore,
     readStateFromStorage,
@@ -200,6 +210,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => true,
     () => false
   );
+
+  const loadApiState = useCallback(async (user: UserProfile) => {
+    const restaurants = await menuQrApi.restaurants.list();
+    const relatedData = await Promise.all(
+      restaurants.map(async (restaurant) => {
+        const [categories, items, qrConfig] = await Promise.all([
+          menuQrApi.categories.list(restaurant.id),
+          menuQrApi.items.list(restaurant.id),
+          menuQrApi.qr.get(restaurant.id),
+        ]);
+        return { categories, items, qrConfig };
+      })
+    );
+
+    setState((prev) => ({
+      ...prev,
+      users: [user],
+      currentUserId: user.id,
+      activeRestaurantId: restaurants[0]?.id ?? null,
+      restaurants,
+      categories: relatedData.flatMap((data) => data.categories),
+      items: relatedData.flatMap((data) => data.items),
+      qrConfigs: relatedData.map((data) => data.qrConfig),
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (dataMode !== "api" || !hydrated || !getStoredToken()) return;
+    void menuQrApi.auth.me().then(loadApiState).catch(() => {
+      setStoredToken(null);
+    });
+  }, [dataMode, hydrated, loadApiState]);
 
   const currentUser = useMemo(
     () => state.users.find((u) => u.id === state.currentUserId) ?? null,
@@ -241,7 +283,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state.qrConfigs, activeRestaurant]);
 
   const login = useCallback(
-    (email: string, password: string) => {
+    async (email: string, password: string) => {
+      if (dataMode === "api") {
+        try {
+          const response = await menuQrApi.auth.login(email, password);
+          setStoredToken(response.accessToken);
+          await loadApiState(response.user);
+          return { ok: true };
+        } catch (error) {
+          return {
+            ok: false,
+            error: error instanceof Error ? error.message : "No se pudo iniciar sesión.",
+          };
+        }
+      }
       const normalized = email.trim().toLowerCase();
       const found = state.users.find(
         (u) => u.email.toLowerCase() === normalized
@@ -260,11 +315,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return { ok: true };
     },
-    [state.users, state.restaurants]
+    [dataMode, loadApiState, state.users, state.restaurants]
   );
 
   const register = useCallback(
-    (fullName: string, email: string, password: string) => {
+    async (fullName: string, email: string, password: string) => {
+      if (dataMode === "api") {
+        try {
+          const response = await menuQrApi.auth.register(fullName, email, password);
+          setStoredToken(response.accessToken);
+          await loadApiState(response.user);
+          return { ok: true };
+        } catch (error) {
+          return {
+            ok: false,
+            error: error instanceof Error ? error.message : "No se pudo crear la cuenta.",
+          };
+        }
+      }
       const normalized = email.trim().toLowerCase();
       if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
         return { ok: false, error: "Ese correo ya está registrado." };
@@ -337,12 +405,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return { ok: true };
     },
-    [state.users]
+    [dataMode, loadApiState, state.users]
   );
 
   const logout = useCallback(() => {
+    if (dataMode === "api") setStoredToken(null);
     setState((prev) => ({ ...prev, currentUserId: null }));
-  }, []);
+  }, [dataMode]);
 
   const selectRestaurant = useCallback((restaurantId: string) => {
     setState((prev) => ({ ...prev, activeRestaurantId: restaurantId }));
@@ -350,6 +419,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createRestaurant: AppContextValue["createRestaurant"] = useCallback(
     (data) => {
+      if (dataMode === "api") {
+        void menuQrApi.restaurants
+          .create({
+            name: data.name,
+            slug: data.slug,
+            description: data.description,
+            cuisineType: data.cuisine_type,
+            logoUrl: data.logo_url,
+            coverUrl: data.cover_url,
+            primaryColor: data.primary_color,
+            currencyCode: data.currency_code,
+            currencySymbol: data.currency_symbol,
+            phone: data.phone,
+            whatsapp: data.whatsapp,
+            address: data.address,
+            openingHours: data.opening_hours,
+          })
+          .then((created) => {
+            setState((prev) => ({
+              ...prev,
+              restaurants: [...prev.restaurants, created],
+              activeRestaurantId: created.id,
+            }));
+          })
+          .catch(() => undefined);
+      }
       const now = new Date().toISOString();
       const id = generateId("r");
       const rawSlug = slugify(data.slug || data.name) || "restaurante";
@@ -413,7 +508,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return created;
     },
-    [state.currentUserId, state.restaurants]
+    [dataMode, state.currentUserId, state.restaurants]
   );
 
   const updateRestaurant: AppContextValue["updateRestaurant"] = useCallback(
@@ -423,6 +518,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!cleaned) {
           return { ok: false, error: "El enlace no puede estar vacío." };
         }
+
+      if (dataMode === "api") {
+        const current = state.restaurants.find((r) => r.id === restaurantId);
+        if (current) {
+          void menuQrApi.restaurants.update(restaurantId, {
+            name: patch.name ?? current.name,
+            slug: patch.slug ?? current.slug,
+            description: patch.description ?? current.description,
+            cuisineType: patch.cuisine_type ?? current.cuisine_type,
+            logoUrl: patch.logo_url ?? current.logo_url,
+            coverUrl: patch.cover_url ?? current.cover_url,
+            primaryColor: patch.primary_color ?? current.primary_color,
+            currencyCode: patch.currency_code ?? current.currency_code,
+            currencySymbol: patch.currency_symbol ?? current.currency_symbol,
+            phone: patch.phone ?? current.phone,
+            whatsapp: patch.whatsapp ?? current.whatsapp,
+            address: patch.address ?? current.address,
+            openingHours: patch.opening_hours ?? current.opening_hours,
+            isActive: patch.is_active ?? current.is_active,
+          }).catch(() => undefined);
+        }
+      }
         const duplicate = state.restaurants.some(
           (r) => r.id !== restaurantId && r.slug === cleaned
         );
@@ -441,10 +558,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return { ok: true };
     },
-    [state.restaurants]
+    [dataMode, state.restaurants]
   );
 
   const deleteRestaurant = useCallback((restaurantId: string) => {
+    if (dataMode === "api") {
+      void menuQrApi.restaurants.remove(restaurantId).catch(() => undefined);
+    }
     setState((prev) => {
       const remaining = prev.restaurants.filter((r) => r.id !== restaurantId);
       const userRemaining = remaining.filter(
@@ -466,10 +586,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : prev.activeRestaurantId,
       };
     });
-  }, []);
+  }, [dataMode]);
 
   const createCategory: AppContextValue["createCategory"] = useCallback(
     (restaurantId, data) => {
+      if (dataMode === "api") {
+        void menuQrApi.categories.create(restaurantId, {
+          name: data.name,
+          description: data.description,
+          isActive: data.is_active ?? true,
+        }).catch(() => undefined);
+      }
       const now = new Date().toISOString();
       const existing = state.categories.filter(
         (c) => c.restaurant_id === restaurantId
@@ -494,11 +621,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return created;
     },
-    [state.categories]
+    [dataMode, state.categories]
   );
 
   const updateCategory: AppContextValue["updateCategory"] = useCallback(
     (categoryId, patch) => {
+      if (dataMode === "api") {
+        const current = state.categories.find((category) => category.id === categoryId);
+        if (current) {
+          void menuQrApi.categories.update(current.restaurant_id, categoryId, {
+            name: patch.name ?? current.name,
+            description: patch.description ?? current.description,
+            isActive: patch.is_active ?? current.is_active,
+          }).catch(() => undefined);
+        }
+      }
       const now = new Date().toISOString();
       setState((prev) => ({
         ...prev,
@@ -507,16 +644,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    []
+    [dataMode, state.categories]
   );
 
   const deleteCategory = useCallback((categoryId: string) => {
+    if (dataMode === "api") {
+      const current = state.categories.find((category) => category.id === categoryId);
+      if (current) void menuQrApi.categories.remove(current.restaurant_id, categoryId).catch(() => undefined);
+    }
     setState((prev) => ({
       ...prev,
       categories: prev.categories.filter((c) => c.id !== categoryId),
       items: prev.items.filter((i) => i.category_id !== categoryId),
     }));
-  }, []);
+  }, [dataMode, state.categories]);
 
   const moveCategory = useCallback(
     (categoryId: string, direction: "up" | "down") => {
@@ -544,12 +685,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ),
         };
       });
+      if (dataMode === "api") {
+        const current = state.categories.find((category) => category.id === categoryId);
+        if (current) {
+          void menuQrApi.categories.reorder(current.restaurant_id, categoryId, direction).catch(() => undefined);
+        }
+      }
     },
-    []
+    [dataMode, state.categories]
   );
 
   const createMenuItem: AppContextValue["createMenuItem"] = useCallback(
     (data) => {
+      if (dataMode === "api") {
+        void menuQrApi.items.create(data.restaurant_id, {
+          categoryId: data.category_id,
+          name: data.name,
+          description: data.description,
+          price: data.price,
+          imageUrl: data.image_url,
+          isAvailable: data.is_available,
+          isFeatured: data.is_featured,
+          prepTimeMinutes: data.prep_time_minutes,
+          tagCodes: data.tag_codes,
+        }).catch(() => undefined);
+      }
       const now = new Date().toISOString();
       const existing = state.items.filter(
         (i) => i.category_id === data.category_id
@@ -574,11 +734,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       return created;
     },
-    [state.items]
+    [dataMode, state.items]
   );
 
   const updateMenuItem: AppContextValue["updateMenuItem"] = useCallback(
     (itemId, patch) => {
+      if (dataMode === "api") {
+        const current = state.items.find((item) => item.id === itemId);
+        if (current) {
+          void menuQrApi.items.update(current.restaurant_id, itemId, {
+            categoryId: patch.category_id ?? current.category_id,
+            name: patch.name ?? current.name,
+            description: patch.description ?? current.description,
+            price: patch.price ?? current.price,
+            imageUrl: patch.image_url ?? current.image_url,
+            isAvailable: patch.is_available ?? current.is_available,
+            isFeatured: patch.is_featured ?? current.is_featured,
+            prepTimeMinutes: patch.prep_time_minutes ?? current.prep_time_minutes,
+            tagCodes: patch.tag_codes ?? current.tag_codes,
+          }).catch(() => undefined);
+        }
+      }
       const now = new Date().toISOString();
       setState((prev) => ({
         ...prev,
@@ -597,18 +773,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    []
+    [dataMode, state.items]
   );
 
   const deleteMenuItem = useCallback((itemId: string) => {
+    if (dataMode === "api") {
+      const current = state.items.find((item) => item.id === itemId);
+      if (current) void menuQrApi.items.remove(current.restaurant_id, itemId).catch(() => undefined);
+    }
     setState((prev) => ({
       ...prev,
       items: prev.items.filter((i) => i.id !== itemId),
     }));
-  }, []);
+  }, [dataMode, state.items]);
 
   const updateQrConfig: AppContextValue["updateQrConfig"] = useCallback(
     (restaurantId, patch) => {
+      if (dataMode === "api") {
+        const current = state.qrConfigs.find((config) => config.restaurant_id === restaurantId);
+        if (current) {
+          void menuQrApi.qr.update(restaurantId, {
+            label: patch.label ?? current.label,
+            tableNumber: patch.table_number ?? current.table_number,
+            fgColor: patch.fg_color ?? current.fg_color,
+            bgColor: patch.bg_color ?? current.bg_color,
+            includeFrame: patch.include_frame ?? current.include_frame,
+            frameText: patch.frame_text ?? current.frame_text,
+          }).catch(() => undefined);
+        }
+      }
       const now = new Date().toISOString();
       setState((prev) => {
         const exists = prev.qrConfigs.some(
@@ -639,7 +832,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ...prev, qrConfigs: [...prev.qrConfigs, created] };
       });
     },
-    []
+    [dataMode, state.qrConfigs]
   );
 
   const recordQrScan = useCallback((slug: string) => {
@@ -677,11 +870,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetDemoData = useCallback(() => {
+    if (dataMode === "api") {
+      if (currentUser) void loadApiState(currentUser);
+      return;
+    }
     setState({
       ...INITIAL_DEMO_STATE,
       currentUserId: INITIAL_DEMO_STATE.users[0].id,
     });
-  }, []);
+  }, [currentUser, dataMode, loadApiState]);
 
   const value = useMemo<AppContextValue>(
     () => ({

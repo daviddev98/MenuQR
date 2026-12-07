@@ -31,10 +31,10 @@ export default function LoginPage() {
     }
   }, [hydrated, currentUser, router]);
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoginError("");
-    const res = login(loginEmail, loginPassword);
+    const res = await login(loginEmail, loginPassword);
     if (!res.ok) {
       setLoginError(res.error ?? "Error al iniciar sesión");
       return;
@@ -42,22 +42,22 @@ export default function LoginPage() {
     router.push("/dashboard");
   }
 
-  function handleQuickDemoLogin() {
-    const res = login("admin@menuqr.demo", "demo1234");
+  async function handleQuickDemoLogin() {
+    const res = await login("admin@menuqr.demo", "demo1234");
     if (res.ok) {
       toast.success("Sesión iniciada");
       router.push("/dashboard");
     }
   }
 
-  function handleRegister(e: React.FormEvent) {
+  async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setRegError("");
     if (regPassword.length < 6) {
       setRegError("Mínimo 6 caracteres.");
       return;
     }
-    const res = register(regName, regEmail, regPassword);
+    const res = await register(regName, regEmail, regPassword);
     if (!res.ok) {
       setRegError(res.error ?? "No se pudo crear la cuenta.");
       return;
