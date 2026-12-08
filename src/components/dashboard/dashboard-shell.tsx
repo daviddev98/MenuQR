@@ -92,7 +92,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+    <div className="flex flex-col h-full bg-primary/[0.07] dark:bg-primary/[0.06] text-sidebar-foreground">
       <div className="px-4 h-14 flex items-center border-b border-sidebar-border shrink-0">
         <Link href="/dashboard" className="flex items-center gap-2.5">
           <div className="size-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
@@ -175,8 +175,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                  : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+                  ? "bg-background dark:bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-sm ring-1 ring-primary/20"
+                  : "text-muted-foreground hover:bg-background/70 dark:hover:bg-sidebar-accent/60 hover:text-foreground"
               )}
             >
               <span className="flex items-center gap-2.5">
@@ -208,7 +208,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-sidebar-accent transition-colors text-left cursor-pointer"
+              className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-background/70 dark:hover:bg-sidebar-accent transition-colors text-left cursor-pointer"
             >
               <Avatar className="size-7">
                 <AvatarFallback className="bg-muted text-foreground text-[11px]">
@@ -257,7 +257,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <aside className="hidden lg:block w-60 shrink-0 border-r border-sidebar-border sticky top-0 h-screen">
+      <aside className="hidden lg:block w-60 shrink-0 border-r border-primary/15 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -286,15 +286,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
             {activeRestaurant && (
               <>
-                <Button variant="outline" size="sm" asChild>
+                <Button variant="outline" asChild>
                   <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
                     Ver menú
-                    <ExternalLink className="size-3.5" />
+                    <ExternalLink className="size-4" />
                   </Link>
                 </Button>
-                <Button size="sm" asChild>
+                <Button asChild>
                   <Link href="/dashboard/qr">
-                    <QrCode className="size-3.5" />
+                    <QrCode className="size-4" />
                     <span className="hidden sm:inline">QR</span>
                   </Link>
                 </Button>

@@ -59,25 +59,25 @@ export default function DashboardOverviewPage() {
             style={{ backgroundColor: activeRestaurant.primary_color }}
           />
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight truncate">
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tighter text-foreground truncate">
               {activeRestaurant.name}
             </h2>
-            <p className="text-xs text-muted-foreground font-mono truncate">
+            <p className="mt-1.5 w-fit max-w-full break-all rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-mono font-semibold text-foreground">
               /menu/{activeRestaurant.slug}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" asChild>
             <Link href="/dashboard/configuracion">
-              <Settings className="size-3.5" />
+              <Settings className="size-4" />
               Configuración
             </Link>
           </Button>
-          <Button size="sm" asChild>
+          <Button asChild>
             <Link href="/dashboard/menu">
-              <UtensilsCrossed className="size-3.5" />
+              <UtensilsCrossed className="size-4" />
               Editar menú
             </Link>
           </Button>
@@ -250,21 +250,21 @@ export default function DashboardOverviewPage() {
           <div className="grid grid-cols-2 gap-3">
             <Button
               variant="outline"
-              className="h-11 justify-start bg-card"
+              className="h-12 justify-start bg-card text-[15px]"
               asChild
             >
               <Link href="/dashboard/qr">
-                <QrCode className="size-4 text-primary" />
+                <QrCode className="size-[18px] text-primary" />
                 Descargar QR
               </Link>
             </Button>
             <Button
               variant="outline"
-              className="h-11 justify-start bg-card"
+              className="h-12 justify-start bg-card text-[15px]"
               asChild
             >
               <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
-                <ArrowUpRight className="size-4 text-primary" />
+                <ArrowUpRight className="size-[18px] text-primary" />
                 Carta pública
               </Link>
             </Button>
