@@ -4,19 +4,30 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Check,
+  ChevronsUpDown,
+  Copy,
   FolderKanban,
   Plus,
-  QrCode,
   ScanLine,
   Settings,
   Store,
   UtensilsCrossed,
 } from "lucide-react";
+import { toast } from "sonner";
 import { CreateRestaurantDialog } from "@/components/dashboard/create-restaurant-dialog";
 import { useApp } from "@/components/providers/app-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
 import { formatPrice } from "@/lib/utils";
 
 export default function DashboardOverviewPage() {
@@ -27,6 +38,7 @@ export default function DashboardOverviewPage() {
     activeItems,
     activeQrConfig,
     selectRestaurant,
+    updateMenuItem,
   } = useApp();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -50,6 +62,17 @@ export default function DashboardOverviewPage() {
     );
   }
 
+  async function handleCopyMenuLink() {
+    if (!activeRestaurant) return;
+    const url = `${window.location.origin}/menu/${activeRestaurant.slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace copiado");
+    } catch {
+      toast.error("No se pudo copiar el enlace");
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -59,62 +82,125 @@ export default function DashboardOverviewPage() {
             style={{ backgroundColor: activeRestaurant.primary_color }}
           />
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight truncate">
-              {activeRestaurant.name}
-            </h2>
-            <p className="text-xs text-muted-foreground font-mono truncate">
-              /menu/{activeRestaurant.slug}
-            </p>
+            <div className="flex items-center gap-2 min-w-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 min-w-0 rounded-md -mx-1 px-1 hover:bg-muted/60 transition-colors cursor-pointer"
+                    title="Cambiar de restaurante"
+                  >
+                    <h2 className="text-xl font-semibold tracking-tight truncate">
+                      {activeRestaurant.name}
+                    </h2>
+                    <ChevronsUpDown className="size-4 text-muted-foreground shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-60" align="start">
+                  {userRestaurants.map((rest) => (
+                    <DropdownMenuItem
+                      key={rest.id}
+                      onSelect={() => selectRestaurant(rest.id)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="size-2 rounded-full shrink-0"
+                          style={{ backgroundColor: rest.primary_color }}
+                        />
+                        <span className="truncate">{rest.name}</span>
+                      </div>
+                      {rest.id === activeRestaurant.id && (
+                        <Check className="size-3.5 text-primary shrink-0" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => setCreateOpen(true)}
+                    className="text-primary font-medium"
+                  >
+                    <Plus className="size-4" />
+                    Nuevo restaurante
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {activeRestaurant.is_active ? (
+                <Badge
+                  variant="outline"
+                  className="text-[10px] gap-1 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 shrink-0"
+                  title="La carta está publicada y visible al público"
+                >
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  Visible al público
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="text-[10px] gap-1 text-muted-foreground shrink-0"
+                  title="La carta no está visible al público"
+                >
+                  <span className="size-1.5 rounded-full bg-muted-foreground" />
+                  Oculto
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-1 min-w-0">
+              <p className="text-xs text-muted-foreground font-mono truncate">
+                /menu/{activeRestaurant.slug}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6 text-muted-foreground shrink-0"
+                onClick={handleCopyMenuLink}
+                title="Copiar enlace del menú"
+              >
+                <Copy className="size-3" />
+                <span className="sr-only">Copiar enlace del menú</span>
+              </Button>
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/configuracion">
-              <Settings className="size-3.5" />
-              Configuración
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href="/dashboard/menu">
-              <UtensilsCrossed className="size-3.5" />
-              Editar menú
-            </Link>
-          </Button>
         </div>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <Card className="py-4 gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-0">
-            <span className="text-xs font-medium text-muted-foreground">
-              Platillos
-            </span>
-            <UtensilsCrossed className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-semibold tabular-nums">
-              {availableCount}
-              <span className="text-sm font-normal text-muted-foreground">
-                /{activeItems.length}
+        <Link href="/dashboard/menu" className="group">
+          <Card className="py-4 gap-2 h-full transition-colors group-hover:border-primary/40 group-hover:bg-muted/30">
+            <CardHeader className="flex flex-row items-center justify-between pb-0">
+              <span className="text-xs font-medium text-muted-foreground">
+                Platillos
               </span>
-            </p>
-          </CardContent>
-        </Card>
+              <UtensilsCrossed className="size-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent className="flex items-end justify-between gap-2">
+              <p className="text-2xl font-semibold tabular-nums">
+                {availableCount}
+                <span className="text-sm font-normal text-muted-foreground">
+                  /{activeItems.length}
+                </span>
+              </p>
+              <ArrowUpRight className="size-4 text-muted-foreground transition-all group-hover:text-primary group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </CardContent>
+          </Card>
+        </Link>
 
-        <Card className="py-4 gap-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-0">
-            <span className="text-xs font-medium text-muted-foreground">
-              Categorías
-            </span>
-            <FolderKanban className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-semibold tabular-nums">
-              {activeCategories.length}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href="/dashboard/menu" className="group">
+          <Card className="py-4 gap-2 h-full transition-colors group-hover:border-primary/40 group-hover:bg-muted/30">
+            <CardHeader className="flex flex-row items-center justify-between pb-0">
+              <span className="text-xs font-medium text-muted-foreground">
+                Categorías
+              </span>
+              <FolderKanban className="size-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent className="flex items-end justify-between gap-2">
+              <p className="text-2xl font-semibold tabular-nums">
+                {activeCategories.length}
+              </p>
+              <ArrowUpRight className="size-4 text-muted-foreground transition-all group-hover:text-primary group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </CardContent>
+          </Card>
+        </Link>
 
         <Card className="py-4 gap-2">
           <CardHeader className="flex flex-row items-center justify-between pb-0">
@@ -151,7 +237,7 @@ export default function DashboardOverviewPage() {
             <CardTitle className="text-sm font-semibold">Destacados</CardTitle>
             <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
               <Link href="/dashboard/menu">
-                Ver menú <ArrowUpRight className="size-3.5" />
+                Gestionar platillos <ArrowUpRight className="size-3.5" />
               </Link>
             </Button>
           </CardHeader>
@@ -183,15 +269,34 @@ export default function DashboardOverviewPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{item.name}</p>
-                    {!item.is_available && (
-                      <Badge variant="secondary" className="text-[10px] mt-0.5">
-                        Agotado
-                      </Badge>
-                    )}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {formatPrice(item.price, activeRestaurant.currency_symbol)}
+                    </span>
                   </div>
-                  <span className="font-mono text-sm font-medium shrink-0">
-                    {formatPrice(item.price, activeRestaurant.currency_symbol)}
-                  </span>
+                  <label
+                    className="inline-flex items-center gap-2 text-xs cursor-pointer shrink-0"
+                    title={
+                      item.is_available
+                        ? "Marcar como agotado"
+                        : "Marcar como disponible"
+                    }
+                  >
+                    <span
+                      className={
+                        item.is_available
+                          ? "text-muted-foreground"
+                          : "font-medium text-destructive"
+                      }
+                    >
+                      {item.is_available ? "Disponible" : "Agotado"}
+                    </span>
+                    <Switch
+                      checked={item.is_available}
+                      onCheckedChange={(checked) =>
+                        updateMenuItem(item.id, { is_available: checked })
+                      }
+                    />
+                  </label>
                 </div>
               ))
             )}
@@ -253,9 +358,9 @@ export default function DashboardOverviewPage() {
               className="h-11 justify-start bg-card"
               asChild
             >
-              <Link href="/dashboard/qr">
-                <QrCode className="size-4 text-primary" />
-                Descargar QR
+              <Link href="/dashboard/menu">
+                <UtensilsCrossed className="size-4 text-primary" />
+                Editar menú
               </Link>
             </Button>
             <Button
@@ -263,9 +368,9 @@ export default function DashboardOverviewPage() {
               className="h-11 justify-start bg-card"
               asChild
             >
-              <Link href={`/menu/${activeRestaurant.slug}`} target="_blank">
-                <ArrowUpRight className="size-4 text-primary" />
-                Carta pública
+              <Link href="/dashboard/configuracion">
+                <Settings className="size-4 text-primary" />
+                Configuración
               </Link>
             </Button>
           </div>
