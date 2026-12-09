@@ -481,7 +481,14 @@ export default function MenuEditorPage() {
             <Card className="py-14">
               <CardContent className="flex flex-col items-center text-center space-y-3">
                 <UtensilsCrossed className="size-6 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Sin platillos</p>
+                <p className="text-base font-semibold text-foreground">
+                 {searchQuery.trim() ? "No encontramos platillos" : "¡Aún no tienes platillos!"}
+                  </p>
+                <p className="text-sm text-muted-foreground">
+                  {searchQuery.trim()
+                  ? `No hay resultados para "${searchQuery.trim()}". Intenta con otro nombre.`
+                  : "Agrega tu primer platillo para comenzar a crear tu menú."}
+                </p>
                 <Button size="sm" variant="outline" onClick={openNewItem}>
                   <Plus className="size-3.5" />
                   Agregar platillo
