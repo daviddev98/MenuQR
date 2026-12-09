@@ -452,7 +452,18 @@ function PublicMenuContent() {
 
         {groupedCategories.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">Sin resultados</p>
+           <Search className="size-8 mx-auto text-muted-foreground" />
+
+           <h2 className="font-semibold text-base">
+            No se encontraron resultados
+           </h2>
+
+            <p className="text-sm text-muted-foreground max-w-sm-auto">
+              {searchQuery.trim()
+                ? `No encontramos resultados para "${searchQuery}". Intenta con otro nombre o palabra.`
+                : "No hay platillos que coincidan los filtros seleccionados. Prueba cambiarlos para ver mas opciones."}
+            </p>
+            
             <Button
               variant="outline"
               size="sm"
@@ -462,7 +473,7 @@ function PublicMenuContent() {
                 setSearchQuery("");
               }}
             >
-              Ver todo
+              Ver todos los platillos
             </Button>
           </div>
         ) : (
