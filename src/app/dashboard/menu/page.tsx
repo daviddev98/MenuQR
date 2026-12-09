@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
-  FolderPlus,
+  GripVertical,
   Pencil,
   Plus,
   Search,
@@ -84,6 +84,8 @@ export default function MenuEditorPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [draggingCatId, setDraggingCatId] = useState<string | null>(null);
+  const [dragOverCatId, setDragOverCatId] = useState<string | null>(null);
 
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(
@@ -181,6 +183,27 @@ export default function MenuEditorPage() {
     toast.success("Categoría eliminada");
   }
 
+  function resetCategoryDrag() {
+    setDraggingCatId(null);
+    setDragOverCatId(null);
+  }
+
+  function handleCategoryDrop(targetId: string) {
+    if (!draggingCatId || draggingCatId === targetId) {
+      resetCategoryDrag();
+      return;
+    }
+    const from = activeCategories.findIndex((c) => c.id === draggingCatId);
+    const to = activeCategories.findIndex((c) => c.id === targetId);
+    if (from >= 0 && to >= 0) {
+      const direction = to > from ? "down" : "up";
+      for (let i = 0; i < Math.abs(to - from); i++) {
+        moveCategory(draggingCatId, direction);
+      }
+    }
+    resetCategoryDrag();
+  }
+
   function openNewItem() {
     if (activeCategories.length === 0) {
       openNewCategory();
@@ -272,16 +295,10 @@ export default function MenuEditorPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl font-semibold tracking-tight">Menú</h2>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={openNewCategory}>
-            <FolderPlus className="size-3.5" />
-            Categoría
-          </Button>
-          <Button size="sm" onClick={openNewItem}>
-            <Plus className="size-3.5" />
-            Platillo
-          </Button>
-        </div>
+        <Button size="sm" onClick={openNewItem}>
+          <Plus className="size-3.5" />
+          Platillo
+        </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
@@ -290,12 +307,13 @@ export default function MenuEditorPage() {
             <CardTitle className="text-sm font-semibold">Categorías</CardTitle>
             <Button
               variant="ghost"
-              size="icon"
-              className="size-7"
+              size="sm"
+              className="h-7 text-xs"
               onClick={openNewCategory}
               title="Nueva categoría"
             >
-              <Plus className="size-4" />
+              <Plus className="size-3.5" />
+              Nueva
             </Button>
           </CardHeader>
 
@@ -324,11 +342,35 @@ export default function MenuEditorPage() {
               return (
                 <div
                   key={cat.id}
-                  className={`group rounded-lg px-2.5 py-2 transition-colors ${
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    setDraggingCatId(cat.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverCatId !== cat.id) setDragOverCatId(cat.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleCategoryDrop(cat.id);
+                  }}
+                  onDragEnd={resetCategoryDrag}
+                  className={`group rounded-lg pl-1 pr-2.5 py-2 transition-colors ${
                     selected ? "bg-accent" : "hover:bg-muted/50"
+                  } ${draggingCatId === cat.id ? "opacity-50" : ""} ${
+                    dragOverCatId === cat.id && draggingCatId !== cat.id
+                      ? "ring-1 ring-primary/40"
+                      : ""
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="text-muted-foreground/60 hover:text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
+                      title="Arrastra para reordenar"
+                    >
+                      <GripVertical className="size-3.5" />
+                    </span>
                     <button
                       type="button"
                       onClick={() => setSelectedCategoryId(cat.id)}
@@ -351,7 +393,7 @@ export default function MenuEditorPage() {
                     </button>
 
                     <div className="flex items-center gap-0.5 shrink-0">
-                      <div className="hidden group-hover:flex items-center gap-0.5">
+                      <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
                         <Button
                           type="button"
                           variant="ghost"
@@ -359,6 +401,7 @@ export default function MenuEditorPage() {
                           className="size-6"
                           disabled={idx === 0}
                           onClick={() => moveCategory(cat.id, "up")}
+                          title="Subir"
                         >
                           <ArrowUp className="size-3" />
                         </Button>
@@ -369,6 +412,7 @@ export default function MenuEditorPage() {
                           className="size-6"
                           disabled={idx === activeCategories.length - 1}
                           onClick={() => moveCategory(cat.id, "down")}
+                          title="Bajar"
                         >
                           <ArrowDown className="size-3" />
                         </Button>
@@ -378,6 +422,7 @@ export default function MenuEditorPage() {
                           size="icon"
                           className="size-6"
                           onClick={() => openEditCategory(cat)}
+                          title="Editar categoría"
                         >
                           <Pencil className="size-3" />
                         </Button>
@@ -387,11 +432,12 @@ export default function MenuEditorPage() {
                           size="icon"
                           className="size-6 text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteCategory(cat)}
+                          title="Eliminar categoría"
                         >
                           <Trash2 className="size-3" />
                         </Button>
                       </div>
-                      <span className="font-mono text-xs text-muted-foreground group-hover:hidden px-1">
+                      <span className="font-mono text-xs text-muted-foreground group-hover:hidden group-focus-within:hidden px-1">
                         {count}
                       </span>
                     </div>
@@ -421,6 +467,15 @@ export default function MenuEditorPage() {
               Solo disponibles
             </label>
           </div>
+
+          <p className="text-xs text-muted-foreground">
+            Mostrando {filteredItems.length} de {activeItems.length} platillos
+            {selectedCategoryId !== "all" &&
+              categoryMap.get(selectedCategoryId) &&
+              ` en ${categoryMap.get(selectedCategoryId)?.name}`}
+            {searchQuery.trim() && ` para "${searchQuery.trim()}"`}
+            {onlyAvailable && " · solo disponibles"}
+          </p>
 
           {filteredItems.length === 0 ? (
             <Card className="py-14">
@@ -474,9 +529,29 @@ export default function MenuEditorPage() {
 
                         <div className="flex flex-wrap items-center gap-1.5">
                           {cat && (
-                            <span className="text-xs text-muted-foreground">
-                              {cat.name}
-                            </span>
+                            <Select
+                              value={item.category_id}
+                              onValueChange={(value) => {
+                                updateMenuItem(item.id, { category_id: value });
+                                toast.success(
+                                  `Movido a ${categoryMap.get(value)?.name ?? "otra categoría"}`
+                                );
+                              }}
+                            >
+                              <SelectTrigger
+                                className="h-6 w-auto gap-1 px-2 py-0 text-xs text-muted-foreground shadow-none"
+                                title="Cambiar categoría"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {activeCategories.map((option) => (
+                                  <SelectItem key={option.id} value={option.id}>
+                                    {option.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                           {item.tag_codes.map((code) => {
                             const tag = DIETARY_TAGS.find(
@@ -498,16 +573,26 @@ export default function MenuEditorPage() {
                           })}
                         </div>
 
-                        <div className="flex items-center justify-between pt-1">
-                          <div className="flex items-center gap-3">
-                            <Switch
-                              checked={item.is_available}
-                              onCheckedChange={(checked) =>
-                                updateMenuItem(item.id, {
-                                  is_available: checked,
-                                })
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <div className="flex items-center gap-4">
+                            <label
+                              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer"
+                              title={
+                                item.is_available
+                                  ? "Visible en la carta. Desactiva para marcar como agotado"
+                                  : "Agotado. Activa para mostrarlo como disponible"
                               }
-                            />
+                            >
+                              <Switch
+                                checked={item.is_available}
+                                onCheckedChange={(checked) =>
+                                  updateMenuItem(item.id, {
+                                    is_available: checked,
+                                  })
+                                }
+                              />
+                              {item.is_available ? "Disponible" : "Agotado"}
+                            </label>
                             <button
                               type="button"
                               onClick={() =>
@@ -515,8 +600,12 @@ export default function MenuEditorPage() {
                                   is_featured: !item.is_featured,
                                 })
                               }
-                              className="text-muted-foreground hover:text-amber-500 cursor-pointer transition-colors"
-                              title="Destacado"
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-amber-500 cursor-pointer transition-colors"
+                              title={
+                                item.is_featured
+                                  ? "Quitar de destacados"
+                                  : "Marcar como destacado"
+                              }
                             >
                               <Star
                                 className={`size-4 ${
@@ -525,10 +614,11 @@ export default function MenuEditorPage() {
                                     : ""
                                 }`}
                               />
+                              {item.is_featured ? "Destacado" : "Destacar"}
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-0.5">
+                          <div className="flex items-center gap-0.5 ml-auto self-end">
                             <Button
                               variant="ghost"
                               size="icon"
